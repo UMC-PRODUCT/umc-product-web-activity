@@ -14,6 +14,7 @@
   /* 디자인 시스템이 불러오는 글꼴 이름은 'Pretendard Variable' */
   --font-sans: var(--umc-font-family-brand);
   --breakpoint-3xl: 1920px;
+  --breakpoint-wide: 1440px;
 }
 
 @layer base {

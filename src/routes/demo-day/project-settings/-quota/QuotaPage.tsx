@@ -258,15 +258,15 @@ const QuotaPage = ({ initialChapterId, onChapterChange }: QuotaPageProps) => {
 
   return (
     <>
-      <main className="flex min-w-[1082px] flex-col items-start gap-8 px-8 pt-12 pb-20">
+      <main className="flex min-w-[1082px] flex-col items-start gap-8 pt-12 pb-20 pl-8 wide:pr-32">
         <PageHeader
-          className="w-full max-w-[1082px]"
+          className="w-full max-w-[1082px] wide:max-w-none"
           breadcrumbs={BREADCRUMBS}
           title="프로젝트 TO 관리"
           description="지부 별 전체 프로젝트 TO를 한번에 관리할 수 있어요."
         />
 
-        <div className="flex w-full max-w-[1082px] flex-col">
+        <div className="flex w-full max-w-[1082px] flex-col wide:max-w-none">
           <SegmentedControl
             aria-label="지부 선택"
             items={chapterItems}
@@ -364,7 +364,7 @@ const QuotaPage = ({ initialChapterId, onChapterChange }: QuotaPageProps) => {
                       {columns.map((col) => (
                         <th
                           key={col.part}
-                          className="flex w-[186.75px] shrink-0 flex-col items-center justify-center gap-1 border-b-2 border-teal-500 bg-fill-primary-weaker-50 pt-3 pb-4"
+                          className="flex w-[186.75px] shrink-0 flex-col items-center justify-center gap-1 border-b-2 border-teal-500 bg-fill-primary-weaker-50 pt-3 pb-4 wide:flex-1"
                         >
                           <span className="text-title-2-semibold leading-[1.4] tracking-[-0.2px] text-neutral-strong-800">
                             {col.label}
