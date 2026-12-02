@@ -57,7 +57,7 @@ const QuotaTableRow = ({
           return (
             <td
               key={part}
-              className="flex h-[60px] w-[186.75px] shrink-0 cursor-pointer items-center justify-center border border-teal-grey-200 bg-teal-grey-75 text-[18px] leading-[1.4] font-semibold tracking-[-0.36px] text-teal-grey-300"
+              className="flex h-[60px] w-[186.75px] shrink-0 cursor-pointer items-center justify-center border border-teal-grey-200 bg-teal-grey-75 text-[18px] leading-[1.4] font-semibold tracking-[-0.36px] text-teal-grey-300 wide:flex-1"
             >
               <span>0</span>
               <span className="font-medium text-teal-grey-300">명</span>
@@ -69,7 +69,7 @@ const QuotaTableRow = ({
           return (
             <td
               key={part}
-              className="flex h-[60px] w-[186.75px] shrink-0 items-center justify-center border border-teal-500 bg-teal-50"
+              className="flex h-[60px] w-[186.75px] shrink-0 items-center justify-center border border-teal-500 bg-teal-50 wide:flex-1"
             >
               <input
                 ref={inputRef}
@@ -95,7 +95,7 @@ const QuotaTableRow = ({
         return (
           <td
             key={part}
-            className={`flex h-[60px] w-[186.75px] shrink-0 items-center justify-center gap-0.25 border border-teal-grey-200 bg-fill-neutral-default leading-[1.4] ${canEdit && !isLocked ? 'hover:border hover:border-teal-500 hover:bg-teal-50' : ''}`}
+            className={`flex h-[60px] w-[186.75px] shrink-0 items-center justify-center gap-0.25 border border-teal-grey-200 bg-fill-neutral-default leading-[1.4] wide:flex-1 ${canEdit && !isLocked ? 'hover:border hover:border-teal-500 hover:bg-teal-50' : ''}`}
             onClick={() => onCellClick(projectId, part, isDisabled)}
           >
             <span className="text-heading-4-semibold tracking-[-0.36px] text-teal-600">
