@@ -85,3 +85,32 @@
   overflow-wrap: break-word;
   field-sizing: content;
 }
+
+/* 헤더 라이트 ↔ 다크 모드 디졸브 */
+.umc-header-desktop {
+  transition:
+    background-color 0.4s ease,
+    box-shadow 0.4s ease;
+}
+
+.umc-header-desktop__nav-list {
+  transition:
+    background-color 0.4s ease,
+    box-shadow 0.4s ease,
+    backdrop-filter 0.4s ease;
+}
+
+.umc-header-desktop__nav-link {
+  transition:
+    background-color 0.4s ease,
+    color 0.4s ease,
+    box-shadow 0.4s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .umc-header-desktop,
+  .umc-header-desktop__nav-list,
+  .umc-header-desktop__nav-link {
+    transition: none;
+  }
+}
