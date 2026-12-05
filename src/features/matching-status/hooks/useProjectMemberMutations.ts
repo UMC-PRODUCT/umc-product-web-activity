@@ -5,12 +5,13 @@ import { releaseProjectMember } from '../api/releaseProjectMember';
 import { SERVER_PART } from '../model/serverPart';
 import type { MatchingPart } from '../model/types';
 
-// 팀 구성이 바뀌면 매칭 통계 · 결과 시트 · 후보, 지원자 목록 · 지원 통계(해제 시 지원서가 불합격으로 바뀜)를 다시 불러옴
+// 팀 구성이 바뀌면 매칭 통계 · 결과 시트 · 후보, 지원자 목록 · 지원 통계(해제 시 지원서가 불합격으로 바뀜) · TO를 다시 불러옴
 const invalidateMatching = (queryClient: QueryClient) =>
   Promise.all([
     queryClient.invalidateQueries({ queryKey: ['matching-status'] }),
     queryClient.invalidateQueries({ queryKey: ['project-applicants'] }),
     queryClient.invalidateQueries({ queryKey: ['application-stats'] }),
+    queryClient.invalidateQueries({ queryKey: ['part-quotas'] }),
   ]);
 
 type AssignVariables = { projectId: number; memberId: number; part: MatchingPart };
