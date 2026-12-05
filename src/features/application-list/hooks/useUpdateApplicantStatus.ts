@@ -27,12 +27,13 @@ export const useUpdateApplicantStatus = () => {
   return useMutation({
     mutationFn: ({ projectId, applicationId, status }: UpdateApplicantStatusVariables) =>
       updateApplicationDecision({ projectId, applicationId }, { status: SERVER_STATUS[status] }),
-    // 바뀐 상태 · 처리 시각이 보이도록 지원자 목록, 지원 통계, 지원서를 다시 불러옴
+    // 바뀐 상태 · 처리 시각이 보이도록 지원자 목록, 지원 통계, 지원서 · TO를 다시 불러옴
     onSuccess: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: applicationListKeys.applicants.all }),
         queryClient.invalidateQueries({ queryKey: ['application-stats'] }),
         queryClient.invalidateQueries({ queryKey: ['applications', 'detail'] }),
+        queryClient.invalidateQueries({ queryKey: ['part-quotas'] }),
       ]),
   });
 };
