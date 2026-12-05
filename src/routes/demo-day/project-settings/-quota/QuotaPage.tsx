@@ -108,19 +108,12 @@ const QuotaPage = ({ initialChapterId, onChapterChange }: QuotaPageProps) => {
   const queryClient = useQueryClient();
 
   const { mutate: saveMutate, isPending: isSaving } = useMutation({
-    mutationFn: ({
-      isUnder: _,
-      skipToast: __,
-      ...body
-    }: SavePartQuotasRequest & { isUnder: boolean; skipToast?: boolean }) => savePartQuotas(body),
-    onSuccess: (_, { isUnder, skipToast }) => {
+    mutationFn: ({ skipToast: _, ...body }: SavePartQuotasRequest & { skipToast?: boolean }) =>
+      savePartQuotas(body),
+    onSuccess: (_, { skipToast }) => {
       setSaved(draft);
       setEditingCell(null);
-      if (!skipToast)
-        showToast(
-          isUnder ? '임시 저장 됐어요. 현재 파트 인원보다 TO가 적어요.' : '저장되었어요',
-          isUnder ? { color: 'neutral' } : undefined,
-        );
+      if (!skipToast) showToast('저장되었어요');
       queryClient.invalidateQueries({ queryKey: ['part-quotas'] });
       // 프로젝트 수정/상세 화면에 TO 변경이 반영되도록 관련 캐시도 무효화
       queryClient.invalidateQueries({ queryKey: ['project'] });
@@ -130,7 +123,10 @@ const QuotaPage = ({ initialChapterId, onChapterChange }: QuotaPageProps) => {
       queryClient.invalidateQueries({ queryKey: ['managed-projects'] });
     },
     onError: () => {
-      showToast('TO는 배정 인원(발표 대기 포함) 이상으로 설정해 주세요.', { color: 'error' });
+      showToast(
+        '매칭 완료 인원과 현재 차수 합격 처리 인원의 합계보다 TO를 적게 설정할 수 없어요. 필요 시 매칭 또는 합격 처리를 취소한 후 다시 시도해 주세요.',
+        { color: 'error' },
+      );
     },
   });
 
@@ -181,10 +177,6 @@ const QuotaPage = ({ initialChapterId, onChapterChange }: QuotaPageProps) => {
       return;
     }
 
-    const isUnder = columns
-      .filter((col) => col.canEdit?.allowed === true)
-      .some((col) => partTotal(col.part!) < partQuota(col.part!));
-
     type CellPart = SavePartQuotasRequest['projects'][0]['entries'][0]['part'];
 
     const changedProjects = Object.entries(draft)
@@ -200,7 +192,6 @@ const QuotaPage = ({ initialChapterId, onChapterChange }: QuotaPageProps) => {
     if (changedProjects.length === 0) return;
 
     saveMutate({
-      isUnder,
       gisuId: gisuId ?? 0,
       chapterId: Number(data.chapterId),
       projects: changedProjects,
@@ -246,7 +237,6 @@ const QuotaPage = ({ initialChapterId, onChapterChange }: QuotaPageProps) => {
 
     saveMutate(
       {
-        isUnder: false,
         skipToast: true,
         gisuId: gisuId ?? 0,
         chapterId: Number(data.chapterId),
