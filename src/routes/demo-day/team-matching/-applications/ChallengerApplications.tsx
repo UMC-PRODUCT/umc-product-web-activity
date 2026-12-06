@@ -76,25 +76,31 @@ const ChallengerApplications = () => {
       )}
       {applications.isSuccess &&
         (groups.length === 0 ? (
-          <div className="flex w-full max-w-[1152px] flex-col gap-2">
-            <ApplicationListCard />
+          <div className="w-full max-w-[min(1152px,calc(100cqw-64px))] overflow-x-auto overscroll-x-contain">
+            <div className="flex w-[1152px] flex-col gap-2">
+              <ApplicationListCard />
+            </div>
           </div>
         ) : (
-          groups.map(({ roundId, roundName, matchingType, projects }) => (
-            <section key={roundId} className="flex w-full max-w-[962px] flex-col gap-2.5">
-              <h2 className="pl-4 text-heading-4-semibold text-teal-600">{roundName}</h2>
-              <div className="flex flex-col gap-2">
-                {projects.map((project) => (
-                  <ProjectCard
-                    key={project.applicationId ?? project.projectId}
-                    project={project}
-                    showResult={matchingType === 'REGULAR'}
-                    onClick={() => setSelectedProject(project)}
-                  />
-                ))}
-              </div>
-            </section>
-          ))
+          <div className="w-full max-w-[min(962px,calc(100cqw-64px))] overflow-x-auto overscroll-x-contain">
+            <div className="flex w-[962px] flex-col gap-8">
+              {groups.map(({ roundId, roundName, matchingType, projects }) => (
+                <section key={roundId} className="flex w-full flex-col gap-2.5">
+                  <h2 className="pl-4 text-heading-4-semibold text-teal-600">{roundName}</h2>
+                  <div className="flex flex-col gap-2">
+                    {projects.map((project) => (
+                      <ProjectCard
+                        key={project.applicationId ?? project.projectId}
+                        project={project}
+                        showResult={matchingType === 'REGULAR'}
+                        onClick={() => setSelectedProject(project)}
+                      />
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+          </div>
         ))}
       <AppliedProjectModal
         // 카드마다 상세 → 지원서 단계를 처음부터 시작하도록 새로 그림
