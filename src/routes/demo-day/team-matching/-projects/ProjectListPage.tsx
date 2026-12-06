@@ -83,14 +83,15 @@ const ProjectListPage = () => {
   };
 
   return (
+    // 피그마 1440: 사이드바 오른쪽 좌우 32px 안쪽 1160px. 1440 이상에서는 폭 제한을 풀어 화면에 맞춰 늘어남
     <main className="flex flex-col items-start gap-8 px-8 pt-12 pb-20">
       <PageHeader
-        className="w-full max-w-[1152px]"
+        className="w-full max-w-[1152px] wide:max-w-none"
         breadcrumbs={getBreadcrumbs('프로젝트 목록')}
         title="프로젝트 목록"
         description="등록된 11기의 프로젝트를 확인해요."
       />
-      <div className="flex w-full max-w-[1158px] flex-col gap-8">
+      <div className="flex w-full max-w-[1158px] flex-col gap-8 wide:max-w-none">
         <div className="flex w-full items-start justify-between gap-4">
           <SearchBar
             value={keyword}

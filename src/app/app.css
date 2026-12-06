@@ -13,8 +13,9 @@
   --color-primary-500: #3b82f6;
   /* 디자인 시스템이 불러오는 글꼴 이름은 'Pretendard Variable' */
   --font-sans: var(--umc-font-family-brand);
-  --breakpoint-3xl: 1920px;
-  --breakpoint-wide: 1440px;
+  /* 기본 브레이크포인트(sm~2xl)와 같은 rem 단위여야 Tailwind가 크기 순으로 정렬함. px이면 md: 등보다 앞에 놓여 덮어쓰기에 짐 */
+  --breakpoint-3xl: 120rem; /* 1920px */
+  --breakpoint-wide: 90rem; /* 1440px */
 }
 
 @layer base {
@@ -85,6 +86,11 @@
   white-space: pre-wrap;
   overflow-wrap: break-word;
   field-sizing: content;
+}
+
+/* 피그마 Web/Header/Mobile 펼친 메뉴: 메뉴 항목과 그 아래 '문의사항'이 같은 간격(8px). 디자인 시스템 기본값은 메뉴와 액션 사이 16px */
+.umc-header-mobile__menu {
+  gap: var(--umc-spacing-gap-8);
 }
 
 /* 헤더 라이트 ↔ 다크 모드 디졸브 */

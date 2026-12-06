@@ -1,5 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 
+import GisuProjectsPage from './-projects/GisuProjectsPage';
+
 export const Route = createFileRoute('/projects')({
-  component: () => <h1 className="p-8 text-3xl font-bold">프로젝트</h1>,
+  component: GisuProjectsPage,
 });

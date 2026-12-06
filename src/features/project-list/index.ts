@@ -6,7 +6,7 @@ export { useProjectGisuId } from './hooks/useProjectGisuId';
 export { useProjects } from './hooks/useProjects';
 export { useProjectViewer } from './hooks/useProjectViewer';
 export { useProjectWithDetail } from './hooks/useProjectWithDetail';
-export { toTeamRecruitments } from './lib/toProject';
+export { toProject, toTeamRecruitments } from './lib/toProject';
 export { PROJECTS_PER_PAGE } from './lib/toProjectsQuery';
 export {
   getProjectActions,
