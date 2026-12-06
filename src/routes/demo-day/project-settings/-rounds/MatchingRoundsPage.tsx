@@ -205,98 +205,100 @@ const MatchingRoundsPage = () => {
             : '지부별 매칭 일정을 확인 할 수 있어요.'
         }
       />
-      <div className="flex w-full max-w-[1079px] flex-col gap-3">
-        <SegmentedControl
-          aria-label="매칭 구분"
-          items={TRACK_ITEMS}
-          value={track}
-          onValueChange={setTrack}
-          // 디자인상 선택되지 않은 탭은 브랜드 색 텍스트
-          className="[&_[role=radio]:not([data-checked])]:text-teal-600"
-        />
-        <div className="flex flex-col gap-8 rounded-xl border border-teal-grey-100 bg-white px-[29px] py-[33px] shadow-drop-neutral-3">
-          <div className="flex flex-col gap-[72px]">
-            <section className="flex flex-col gap-4">
-              <SectionHeader number="01" title="기본 매칭 일정" />
-              <div className="flex flex-col gap-[22px] pl-[34px]">
-                {/* TODO: 불러오기 실패 화면이 피그마에 나오면 교체 */}
-                {(chaptersError || rounds.isError) && (
-                  <p role="alert" className="text-body-3-medium text-red-500">
-                    매칭 일정을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.
-                  </p>
-                )}
-                <ScheduleChapterField
-                  chapters={chapters}
-                  value={chapterId}
-                  onValueChange={setSelectedChapterId}
-                  onlyChapterId={chapterScope === 'OWN' ? ownChapterId : undefined}
-                  onBlockedClick={() => toast.show(BLOCKED_CHAPTER_MESSAGE, { color: 'error' })}
-                />
-                <div className="flex flex-col gap-5">
-                  <OverallScheduleField
-                    startDate={draft.startDate ?? ''}
-                    onStartDateChange={
-                      canEdit ? (startDate) => updateDraft({ startDate }) : undefined
-                    }
-                    endDate={schedule?.overall.end.date ?? null}
-                    invalid={isInvalidDate(draft.startDate)}
-                    onDisabledClick={handleDisabledFieldClick}
+      <div className="w-full max-w-[min(1079px,calc(100cqw-64px))] overflow-x-auto overscroll-x-contain">
+        <div className="flex w-[1079px] flex-col gap-3">
+          <SegmentedControl
+            aria-label="매칭 구분"
+            items={TRACK_ITEMS}
+            value={track}
+            onValueChange={setTrack}
+            // 디자인상 선택되지 않은 탭은 브랜드 색 텍스트
+            className="[&_[role=radio]:not([data-checked])]:text-teal-600"
+          />
+          <div className="flex flex-col gap-8 rounded-xl border border-teal-grey-100 bg-white px-[29px] py-[33px] shadow-drop-neutral-3">
+            <div className="flex flex-col gap-[72px]">
+              <section className="flex flex-col gap-4">
+                <SectionHeader number="01" title="기본 매칭 일정" />
+                <div className="flex flex-col gap-[22px] pl-[34px]">
+                  {/* TODO: 불러오기 실패 화면이 피그마에 나오면 교체 */}
+                  {(chaptersError || rounds.isError) && (
+                    <p role="alert" className="text-body-3-medium text-red-500">
+                      매칭 일정을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.
+                    </p>
+                  )}
+                  <ScheduleChapterField
+                    chapters={chapters}
+                    value={chapterId}
+                    onValueChange={setSelectedChapterId}
+                    onlyChapterId={chapterScope === 'OWN' ? ownChapterId : undefined}
+                    onBlockedClick={() => toast.show(BLOCKED_CHAPTER_MESSAGE, { color: 'error' })}
                   />
-                  <AnnouncementTimeField
-                    value={draft.announceTime ?? ''}
-                    onValueChange={
-                      canEdit ? (announceTime) => updateDraft({ announceTime }) : undefined
-                    }
-                    invalid={isInvalidTime(draft.announceTime)}
-                  />
-                </div>
-              </div>
-            </section>
-
-            <section className="flex flex-col gap-4">
-              <SectionHeader number="02" title="차수별 일정 설정" />
-              {/* 달력 옆에 자리가 없으면 차수별 기간을 달력 아래로 내림 */}
-              <div className="flex flex-wrap items-start gap-10 pl-4">
-                <ScheduleCalendar
-                  // 시작일이 바뀌면 달력도 그 달로 이동
-                  key={`${chapterId}-${track}-${schedule?.overall.start.date ?? ''}`}
-                  schedule={schedule}
-                  trackLabel={TRACK_CARD_LABEL[track]}
-                  now={now}
-                />
-                <div className="flex flex-col gap-[27px] pt-3">
-                  {(schedule?.rounds ?? ROUND_PLACEHOLDERS).map(({ round, period }) => (
-                    <RoundPeriodField
-                      key={round}
-                      title={ROUND_TITLE[round]}
-                      period={period}
-                      endPlaceholder={round === 'RANDOM' ? '20:00' : undefined}
-                      onDisabledClick={handleDisabledFieldClick}
-                      guidance={
-                        round === 'RANDOM'
-                          ? '최종 발표 전, 운영진이 빈자리와 미배정 인원을 조정하는 기간이에요.'
-                          : undefined
+                  <div className="flex flex-col gap-5">
+                    <OverallScheduleField
+                      startDate={draft.startDate ?? ''}
+                      onStartDateChange={
+                        canEdit ? (startDate) => updateDraft({ startDate }) : undefined
                       }
+                      endDate={schedule?.overall.end.date ?? null}
+                      invalid={isInvalidDate(draft.startDate)}
+                      onDisabledClick={handleDisabledFieldClick}
                     />
-                  ))}
+                    <AnnouncementTimeField
+                      value={draft.announceTime ?? ''}
+                      onValueChange={
+                        canEdit ? (announceTime) => updateDraft({ announceTime }) : undefined
+                      }
+                      invalid={isInvalidTime(draft.announceTime)}
+                    />
+                  </div>
                 </div>
-              </div>
-            </section>
-          </div>
-          {canEdit && (
-            <div className="flex justify-end">
-              {/* 피그마 버튼 플로우: 처음 비활성 → 고치면 활성 → 누르면 로딩 → 저장 완료(비활성) */}
-              <Button
-                size="sm"
-                className="h-11 w-[92px]"
-                disabled={!dirty && !saving}
-                isLoading={saving}
-                onClick={handleSave}
-              >
-                {showSaved ? '저장 완료' : '저장하기'}
-              </Button>
+              </section>
+
+              <section className="flex flex-col gap-4">
+                <SectionHeader number="02" title="차수별 일정 설정" />
+                {/* 달력 옆에 자리가 없으면 차수별 기간을 달력 아래로 내림 */}
+                <div className="flex flex-wrap items-start gap-10 pl-4">
+                  <ScheduleCalendar
+                    // 시작일이 바뀌면 달력도 그 달로 이동
+                    key={`${chapterId}-${track}-${schedule?.overall.start.date ?? ''}`}
+                    schedule={schedule}
+                    trackLabel={TRACK_CARD_LABEL[track]}
+                    now={now}
+                  />
+                  <div className="flex flex-col gap-[27px] pt-3">
+                    {(schedule?.rounds ?? ROUND_PLACEHOLDERS).map(({ round, period }) => (
+                      <RoundPeriodField
+                        key={round}
+                        title={ROUND_TITLE[round]}
+                        period={period}
+                        endPlaceholder={round === 'RANDOM' ? '20:00' : undefined}
+                        onDisabledClick={handleDisabledFieldClick}
+                        guidance={
+                          round === 'RANDOM'
+                            ? '최종 발표 전, 운영진이 빈자리와 미배정 인원을 조정하는 기간이에요.'
+                            : undefined
+                        }
+                      />
+                    ))}
+                  </div>
+                </div>
+              </section>
             </div>
-          )}
+            {canEdit && (
+              <div className="flex justify-end">
+                {/* 피그마 버튼 플로우: 처음 비활성 → 고치면 활성 → 누르면 로딩 → 저장 완료(비활성) */}
+                <Button
+                  size="sm"
+                  className="h-11 w-[92px]"
+                  disabled={!dirty && !saving}
+                  isLoading={saving}
+                  onClick={handleSave}
+                >
+                  {showSaved ? '저장 완료' : '저장하기'}
+                </Button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
