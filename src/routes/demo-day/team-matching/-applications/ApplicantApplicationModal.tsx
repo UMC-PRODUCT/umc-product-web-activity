@@ -38,6 +38,7 @@ type ApplicantApplicationModalProps = {
   // 배정 상태 변경. 없거나 canChangeStatus가 false면 조회만 (선택 버튼 비활성)
   onStatusChange?: (applicant: Applicant, status: ApplicantStatus) => void;
   canChangeStatus?: boolean; // 서버 권한 + 이 지원자 차수의 결정 기간
+  onClosedStatusClick?: () => void;
   isUpdatingStatus?: boolean; // 변경 요청 중 (중복 클릭 방지)
 };
 
@@ -50,6 +51,7 @@ const ApplicantApplicationModal = ({
   onClose,
   onStatusChange,
   canChangeStatus = false,
+  onClosedStatusClick,
   isUpdatingStatus = false,
 }: ApplicantApplicationModalProps) => {
   // 모달을 열 때만 지원서 · 프로젝트 로고를 불러옴
@@ -58,6 +60,17 @@ const ApplicantApplicationModal = ({
     applicant && { projectId: project.projectId, applicationId: applicant.applicationId },
   );
   const { data: projectDetail } = useProjectDetail(applicant && project.projectId);
+
+  const statusButtons = applicant && (
+    <OptionButtonGroup
+      aria-label="배정 상태"
+      size="xs"
+      options={STATUS_OPTIONS}
+      value={applicant.status}
+      disabled={!onStatusChange || !canChangeStatus || isUpdatingStatus}
+      onValueChange={(status) => onStatusChange?.(applicant, status)}
+    />
+  );
 
   return (
     <UpmsPanel
@@ -73,16 +86,12 @@ const ApplicantApplicationModal = ({
         )
       }
       titleAction={
-        applicant && (
-          // 피그마 매칭 종료 시: 결정 기간이 끝난 차수의 지원자는 결과가 확정돼 선택 버튼이 비활성
-          <OptionButtonGroup
-            aria-label="배정 상태"
-            size="xs"
-            options={STATUS_OPTIONS}
-            value={applicant.status}
-            disabled={!onStatusChange || !canChangeStatus || isUpdatingStatus}
-            onValueChange={(status) => onStatusChange?.(applicant, status)}
-          />
+        onClosedStatusClick ? (
+          <div onClick={onClosedStatusClick} className="[&_*]:pointer-events-none">
+            {statusButtons}
+          </div>
+        ) : (
+          statusButtons
         )
       }
       subtitle={applicant && `${applicant.challengerName} · ${applicant.schoolName}`}

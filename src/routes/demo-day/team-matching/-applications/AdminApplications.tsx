@@ -316,6 +316,12 @@ const AdminApplications = ({ initialChapterId }: { initialChapterId?: number }) 
             ? statusControl.canChangeStatus(selectedGroup.project.projectId)
             : undefined
         }
+        isDecisionClosed={
+          selectedGroup && canManageChapter
+            ? statusControl.isDecisionClosed(selectedGroup.project.projectId)
+            : undefined
+        }
+        onClosedStatusClick={statusControl.showDecisionClosedToast}
         isUpdatingStatus={statusControl.isUpdating}
         canReadApplication={canReadApplication && canManageChapter}
         canOpenApplicant={isCurrentRound}
@@ -331,6 +337,13 @@ const AdminApplications = ({ initialChapterId }: { initialChapterId?: number }) 
             openedApplicantRow !== null &&
             canManageChapter &&
             statusControl.canChangeStatus(openedGroup.project.projectId)(openedApplicantRow)
+          }
+          onClosedStatusClick={
+            openedApplicantRow !== null &&
+            canManageChapter &&
+            statusControl.isDecisionClosed(openedGroup.project.projectId)(openedApplicantRow)
+              ? statusControl.showDecisionClosedToast
+              : undefined
           }
           isUpdatingStatus={statusControl.isUpdating}
         />

@@ -33,6 +33,7 @@ const DateTimeCell = ({ iso, label }: { iso: string | null; label: string }) => 
 type ApplicantDetailRowProps = {
   applicant: Applicant;
   onStatusChange?: (status: ApplicantStatus) => void; // 없으면 누를 수 없는 칩 (Disabled)
+  onClosedStatusClick?: () => void;
   onApplicantClick?: () => void; // 챌린저 지원서 열기. 없으면 이름을 누를 수 없음
 };
 
@@ -40,6 +41,7 @@ type ApplicantDetailRowProps = {
 const ApplicantDetailRow = ({
   applicant,
   onStatusChange,
+  onClosedStatusClick,
   onApplicantClick,
 }: ApplicantDetailRowProps) => {
   const { challengerName, schoolName, round, status, appliedAt, processedAt } = applicant;
@@ -74,7 +76,11 @@ const ApplicantDetailRow = ({
       <div className="flex items-center">
         <p className="w-[38px] text-center text-body-3-medium text-teal-grey-800">{round}차</p>
         <div className="flex h-[50px] w-[100px] items-center px-2.5">
-          <ApplicantStatusChip status={status} onStatusChange={onStatusChange} />
+          <ApplicantStatusChip
+            status={status}
+            onStatusChange={onStatusChange}
+            onDisabledClick={onClosedStatusClick}
+          />
         </div>
       </div>
       <DateTimeCell iso={appliedAt} label="지원" />

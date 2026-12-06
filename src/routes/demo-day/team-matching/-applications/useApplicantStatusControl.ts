@@ -7,6 +7,7 @@ import {
   useUpdateApplicantStatus,
 } from '@/features/application-list';
 import { getDecisionOpenRoundIds, useMatchingRounds } from '@/features/matching-schedule';
+import { toId } from '@/shared/api/toId';
 
 import { useOneLineToast } from '../-shared/useOneLineToast';
 
@@ -18,12 +19,28 @@ export const useApplicantStatusControl = (chapterId: number | null, projectIds: 
   const { data: permissions } = useDecisionPermissions(projectIds);
   const { data: rounds } = useMatchingRounds(chapterId ?? undefined);
   const openRoundIds = getDecisionOpenRoundIds(rounds ?? [], now);
+  const closedRoundIds = new Set(
+    (rounds ?? []).flatMap(({ id, decisionDeadline }) => {
+      const roundId = toId(id);
+      return roundId !== null && decisionDeadline && new Date(decisionDeadline) < now
+        ? [roundId]
+        : [];
+    }),
+  );
   const updateStatus = useUpdateApplicantStatus();
 
   const canChangeStatus = (projectId: number) => (applicant: Applicant) =>
     permissions?.get(projectId) === true &&
     applicant.matchingRoundId !== null &&
     openRoundIds.has(applicant.matchingRoundId);
+
+  const isDecisionClosed = (projectId: number) => (applicant: Applicant) =>
+    permissions?.get(projectId) === true &&
+    applicant.matchingRoundId !== null &&
+    closedRoundIds.has(applicant.matchingRoundId);
+
+  const showDecisionClosedToast = () =>
+    toast.show('매칭 기간이 종료되어 결과를 변경할 수 없어요', { color: 'error' });
 
   const changeStatus =
     (projectId: number) =>
@@ -36,5 +53,11 @@ export const useApplicantStatusControl = (chapterId: number | null, projectIds: 
       );
     };
 
-  return { canChangeStatus, changeStatus, isUpdating: updateStatus.isPending };
+  return {
+    canChangeStatus,
+    isDecisionClosed,
+    showDecisionClosedToast,
+    changeStatus,
+    isUpdating: updateStatus.isPending,
+  };
 };

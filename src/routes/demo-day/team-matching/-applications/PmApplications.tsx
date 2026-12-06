@@ -249,6 +249,12 @@ const PmApplications = () => {
             selectedApplicant !== null &&
             statusControl.canChangeStatus(project.projectId)(selectedApplicant)
           }
+          onClosedStatusClick={
+            selectedApplicant !== null &&
+            statusControl.isDecisionClosed(project.projectId)(selectedApplicant)
+              ? statusControl.showDecisionClosedToast
+              : undefined
+          }
           isUpdatingStatus={statusControl.isUpdating}
         />
       )}
