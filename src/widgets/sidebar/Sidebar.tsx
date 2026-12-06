@@ -86,12 +86,17 @@ const Sidebar = () => {
       currentPath={pathname}
       slot={
         viewOptions.length > 0 && (
-          <ContextSwitcher
-            key={view}
-            options={viewOptions}
-            value={view}
-            onValueChange={handleViewChange}
-          />
+          <div className="flex flex-col gap-1.5">
+            <p className="text-body-3-regular whitespace-nowrap text-teal-grey-400">
+              권한 전환 (운영진↔챌린저)
+            </p>
+            <ContextSwitcher
+              key={view}
+              options={viewOptions}
+              value={view}
+              onValueChange={handleViewChange}
+            />
+          </div>
         )
       }
     />
