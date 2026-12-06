@@ -23,6 +23,7 @@ import { toId } from '@/shared/api/toId';
 import { getSsoClient } from '@/shared/auth/sso-client';
 import { HOME_PATH } from '@/shared/config/teamMatchingMenu';
 import { RouterLink } from '@/shared/ui/RouterLink';
+import { Footer } from '@/widgets/footer';
 import { Header } from '@/widgets/header';
 import { ToastProvider } from '@/widgets/toast';
 
@@ -80,7 +81,6 @@ const RootComponent = () => {
   return (
     <LinkProvider component={RouterLink}>
       <ToastProvider>
-        {/* TODO: 푸터 잠시 숨김. 다시 넣을 때 <Footer />(@/widgets/footer)를 내용 영역 아래에 추가 */}
         <div className="flex min-h-dvh flex-col">
           {!hideChrome &&
             (normalizedPathname === '/guide' ? (
@@ -93,6 +93,7 @@ const RootComponent = () => {
           <div className="flex flex-1 flex-col">
             <Outlet />
           </div>
+          {!hideChrome && <Footer />}
         </div>
       </ToastProvider>
       <TanStackRouterDevtools />
