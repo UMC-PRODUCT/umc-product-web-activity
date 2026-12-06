@@ -109,87 +109,81 @@ const MatchingStatusPage = () => {
         title="전체 매칭 현황"
         description="프로젝트 매칭 현황을 확인할 수 있어요."
       />
-      <div className="flex w-full max-w-[1158px] flex-col gap-8">
-        <ServerChapterSelect
-          chapters={chapters}
-          value={chapterId}
-          onValueChange={setSelectedChapterId}
-        />
+      <div className="w-full max-w-[min(1158px,calc(100cqw-64px))] overflow-x-auto overscroll-x-contain">
+        <div className="flex w-[1158px] flex-col gap-8">
+          <ServerChapterSelect
+            chapters={chapters}
+            value={chapterId}
+            onValueChange={setSelectedChapterId}
+          />
 
-        <div className="flex w-full flex-col gap-16">
-          <section className="flex w-full flex-col gap-4">
-            <SectionHeader
-              number="01"
-              title="매칭 통계"
-              // 마지막으로 불러온 시각. 불러오지 못했을 때도 마지막 요청 시각을 보여 줌
-              slot={
-                <UpdatedAtCaption
-                  updatedAt={Math.max(statistics.dataUpdatedAt, statistics.errorUpdatedAt)}
-                />
-              }
-            />
-            {/* TODO: 불러오기 실패 화면이 피그마에 나오면 교체 */}
-            {statistics.isError && (
-              <p role="alert" className="text-body-3-medium text-red-500">
-                매칭 통계를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.
-              </p>
-            )}
-            {/* 처음 불러오는 동안은 0명 · 빈 차트가 잠깐 보이지 않도록 그리지 않음 */}
-            {statistics.data && (
-              <div className="flex w-full flex-col gap-4">
-                {/* 피그마 카드 폭 473 : 375 : 277.5 */}
-                <div className="grid w-full grid-cols-[473fr_375fr_277.5fr] gap-4">
-                  <ChapterMatchingRateCard {...toChapterMatchingRate(statistics.data)} />
-                  <RoundMatchingCard rounds={toRoundMatchings(statistics.data)} />
-                  <SchoolMatchingCard schools={toSchoolMatchings(statistics.data)} />
-                </div>
-                <ProjectMatchingChart projects={toProjectMatchings(statistics.data)} />
-              </div>
-            )}
-          </section>
-
-          <section className="flex w-full flex-col gap-4">
-            <SectionHeader
-              number="02"
-              title="매칭 결과 시트"
-              // 마지막으로 불러온 시각. 불러오지 못했을 때도 마지막 요청 시각을 보여 줌
-              slot={
-                <UpdatedAtCaption
-                  updatedAt={Math.max(overview.dataUpdatedAt, overview.errorUpdatedAt)}
-                />
-              }
-            />
-            {/* TODO: 불러오기 실패 화면이 피그마에 나오면 교체 */}
-            {overview.isError && (
-              <p role="alert" className="text-body-3-medium text-red-500">
-                매칭 결과를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.
-              </p>
-            )}
-            <div className="flex w-full flex-col gap-4">
-              {results.map((platformResults) => (
-                // 반응형 없음: 시트는 피그마 폭(1158) 그대로 두고, 화면에 보이는 폭(좌우 여백 32씩 제외)보다 넓으면 가로 스크롤
-                <div
-                  key={platformResults.platform}
-                  className="w-full max-w-[calc(100cqw-64px)] overflow-x-auto overscroll-x-contain"
-                >
-                  <div className="min-w-[1158px]">
-                    <MatchingResultSheet
-                      {...platformResults}
-                      onMemberClick={
-                        canManage
-                          ? (project, part, member) =>
-                              setApplicationTarget({ project, part, member })
-                          : undefined
-                      }
-                      onAddMemberClick={canManage ? handleAddMemberClick : undefined}
-                      canAddMember={(part) => assignablePeriod.isPartOpen(part.part)}
-                      canAddOverQuota={(part) => assignablePeriod.isAdjustmentOpen(part.part)}
-                    />
+          <div className="flex w-full flex-col gap-16">
+            <section className="flex w-full flex-col gap-4">
+              <SectionHeader
+                number="01"
+                title="매칭 통계"
+                // 마지막으로 불러온 시각. 불러오지 못했을 때도 마지막 요청 시각을 보여 줌
+                slot={
+                  <UpdatedAtCaption
+                    updatedAt={Math.max(statistics.dataUpdatedAt, statistics.errorUpdatedAt)}
+                  />
+                }
+              />
+              {/* TODO: 불러오기 실패 화면이 피그마에 나오면 교체 */}
+              {statistics.isError && (
+                <p role="alert" className="text-body-3-medium text-red-500">
+                  매칭 통계를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.
+                </p>
+              )}
+              {/* 처음 불러오는 동안은 0명 · 빈 차트가 잠깐 보이지 않도록 그리지 않음 */}
+              {statistics.data && (
+                <div className="flex w-full flex-col gap-4">
+                  {/* 피그마 카드 폭 473 : 375 : 277.5 */}
+                  <div className="grid w-full grid-cols-[473fr_375fr_277.5fr] gap-4">
+                    <ChapterMatchingRateCard {...toChapterMatchingRate(statistics.data)} />
+                    <RoundMatchingCard rounds={toRoundMatchings(statistics.data)} />
+                    <SchoolMatchingCard schools={toSchoolMatchings(statistics.data)} />
                   </div>
+                  <ProjectMatchingChart projects={toProjectMatchings(statistics.data)} />
                 </div>
-              ))}
-            </div>
-          </section>
+              )}
+            </section>
+
+            <section className="flex w-full flex-col gap-4">
+              <SectionHeader
+                number="02"
+                title="매칭 결과 시트"
+                // 마지막으로 불러온 시각. 불러오지 못했을 때도 마지막 요청 시각을 보여 줌
+                slot={
+                  <UpdatedAtCaption
+                    updatedAt={Math.max(overview.dataUpdatedAt, overview.errorUpdatedAt)}
+                  />
+                }
+              />
+              {/* TODO: 불러오기 실패 화면이 피그마에 나오면 교체 */}
+              {overview.isError && (
+                <p role="alert" className="text-body-3-medium text-red-500">
+                  매칭 결과를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.
+                </p>
+              )}
+              <div className="flex w-full flex-col gap-4">
+                {results.map((platformResults) => (
+                  <MatchingResultSheet
+                    key={platformResults.platform}
+                    {...platformResults}
+                    onMemberClick={
+                      canManage
+                        ? (project, part, member) => setApplicationTarget({ project, part, member })
+                        : undefined
+                    }
+                    onAddMemberClick={canManage ? handleAddMemberClick : undefined}
+                    canAddMember={(part) => assignablePeriod.isPartOpen(part.part)}
+                    canAddOverQuota={(part) => assignablePeriod.isAdjustmentOpen(part.part)}
+                  />
+                ))}
+              </div>
+            </section>
+          </div>
         </div>
       </div>
       {/* 결과 시트 매칭된 칸 → 파트 지원서 (어드민은 매칭 해제) */}
