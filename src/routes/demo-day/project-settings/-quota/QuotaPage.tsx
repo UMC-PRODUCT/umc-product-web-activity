@@ -287,7 +287,8 @@ const QuotaPage = ({ initialChapterId, onChapterChange }: QuotaPageProps) => {
             <div className="mt-16 flex flex-col">
               <SectionHeader title="프로젝트별 파트 TO" />
               <span className="mt-1.5 mb-6 pl-1.5 text-body-2-regular text-teal-grey-600">
-                매칭이 시작되면 프로젝트TO를 수정할 수 없어요
+                지원 기간에는 프로젝트 TO를 수정할 수 없어요. 차수별 매칭 기간과 랜덤 매칭 기간에만
+                수정할 수 있어요.
               </span>
             </div>
 
