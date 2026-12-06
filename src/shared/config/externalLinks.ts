@@ -6,6 +6,10 @@ export const EXTERNAL_LINKS = {
   projects: 'https://university.neordinary.com/projects',
 } as const;
 
+// 기수별 프로젝트 카드 → 브랜드 사이트 프로젝트 상세
+export const getBrandProjectUrl = (projectId: string) =>
+  `${EXTERNAL_LINKS.projects}/${encodeURIComponent(projectId)}`;
+
 // 새 탭으로 열고, 열린 페이지가 이 탭에 접근하지 못하게 noopener
 export const openExternalLink = (url: string) => {
   if (url) window.open(url, '_blank', 'noopener,noreferrer');

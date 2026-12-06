@@ -226,14 +226,15 @@ const ProjectRegisterPage = ({
   const busy = draftSaving || submitting || isEditLoading;
 
   return (
+    // 피그마 1440: 사이드바 오른쪽 좌우 32px 안쪽 1160px. 1440 이상에서는 폭 제한을 풀어 화면에 맞춰 늘어남
     <main className="flex min-w-[1222px] flex-col items-start gap-8 px-8 pt-12 pb-20">
       <PageHeader
-        className="w-full max-w-[1158px]"
+        className="w-full max-w-[1158px] wide:max-w-none"
         breadcrumbs={BREADCRUMBS}
         title={isEditMode ? '프로젝트 수정' : '프로젝트 등록'}
         description="내 프로젝트에 대한 정보를 등록하고 모집 폼을 작성해요."
       />
-      <div className="flex w-full max-w-[1158px] flex-col gap-8">
+      <div className="flex w-full max-w-[1158px] flex-col gap-8 wide:max-w-none">
         {/* 기본 정보 · 모집 정보 · 지원 문항 탭을 눌러 바로 이동할 수 있음 */}
         <div
           onClick={(event) => {

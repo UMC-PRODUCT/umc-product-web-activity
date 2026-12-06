@@ -29,7 +29,7 @@ import { ToastProvider } from '@/widgets/toast';
 // 로그인 여부와 상관없이 내 정보를 부르지 않는 화면
 const PUBLIC_PATHS = ['/login', '/auth/callback', '/'];
 // 비로그인도 볼 수 있지만, 로그인했으면 내 정보로 세션을 채우는 화면 (이 외에는 로그인 필요)
-const GUEST_PATHS = [HOME_PATH, '/guide'];
+const GUEST_PATHS = [HOME_PATH, '/guide', '/projects'];
 const CHROME_HIDDEN_PATHS = ['/login', '/auth/callback', '/'];
 
 // 끝의 '/'는 같은 화면으로 봄 (/guide/ → /guide)

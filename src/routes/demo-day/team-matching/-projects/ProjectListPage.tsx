@@ -3,7 +3,7 @@ import { PageHeader, Pagination } from '@umc-product/react';
 import { useEffect, useState } from 'react';
 
 import { useChapters } from '@/entities/chapter';
-import { useApplicationsView, useSessionStore } from '@/entities/session';
+import { type Role, useApplicationsView, useSessionStore } from '@/entities/session';
 import {
   getProjectActions,
   INITIAL_PROJECT_FILTERS,
@@ -30,6 +30,9 @@ import { useProjectPeriod } from './useProjectPeriod';
 // 검색어를 입력하는 동안은 조회하지 않고, 멈추면 조회
 const KEYWORD_DEBOUNCE_MS = 300;
 
+// 지부 필터 없이 전체 목록으로 시작하는 권한
+const ALL_CHAPTER_ROLES: Role[] = ['SUPER_ADMIN', 'HQ_LEAD', 'HQ_ADMIN', 'CHAPTER_ADMIN'];
+
 // 프로젝트 목록: 주소는 하나, 권한(뷰)과 지원 · 매칭 기간에 따라 상세 모달 버튼만 달라짐
 // 프로젝트 조회는 어드민 · 챌린저 상관없이 전 지부를 볼 수 있음
 const ProjectListPage = () => {
@@ -40,7 +43,13 @@ const ProjectListPage = () => {
   const { data: chapters = [] } = useChapters(gisuId);
   const [keyword, setKeyword] = useState('');
   const [searchKeyword, setSearchKeyword] = useState('');
-  const [filters, setFilters] = useState(INITIAL_PROJECT_FILTERS);
+  // 처음에는 사용자 소속 지부(매칭 지부 이동 반영)로 거른 목록
+  // 여러 지부를 보는 운영진(최고 관리자 · 총괄단 · 중앙운영 · 지부장)과 소속이 없는 사용자(비로그인)는 전체
+  const [filters, setFilters] = useState(() =>
+    session.serverChapterId === null || ALL_CHAPTER_ROLES.includes(session.role)
+      ? INITIAL_PROJECT_FILTERS
+      : { ...INITIAL_PROJECT_FILTERS, chapter: [String(session.serverChapterId)] },
+  );
   const [page, setPage] = useState(1);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
 
@@ -83,14 +92,15 @@ const ProjectListPage = () => {
   };
 
   return (
+    // 피그마 1440: 사이드바 오른쪽 좌우 32px 안쪽 1160px. 1440 이상에서는 폭 제한을 풀어 화면에 맞춰 늘어남
     <main className="flex flex-col items-start gap-8 px-8 pt-12 pb-20">
       <PageHeader
-        className="w-full max-w-[1152px]"
+        className="w-full max-w-[1152px] wide:max-w-none"
         breadcrumbs={getBreadcrumbs('프로젝트 목록')}
         title="프로젝트 목록"
         description="등록된 11기의 프로젝트를 확인해요."
       />
-      <div className="flex w-full max-w-[1158px] flex-col gap-8">
+      <div className="flex w-full max-w-[1158px] flex-col gap-8 wide:max-w-none">
         <div className="flex w-full items-start justify-between gap-4">
           <SearchBar
             value={keyword}

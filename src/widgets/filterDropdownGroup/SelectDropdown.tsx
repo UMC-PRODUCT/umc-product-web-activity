@@ -2,6 +2,7 @@ import { CheckIcon, ExpandMoreIcon } from '@umc-product/icons';
 import type { SelectOption } from '@umc-product/react';
 import {
   type CSSProperties,
+  Fragment,
   type KeyboardEvent,
   type ReactNode,
   useEffect,
@@ -16,14 +17,27 @@ type SelectDropdownProps = {
   multiple?: boolean; // true: 여러 개 체크 / false: 하나만 선택하고 닫힘
   value: string[]; // 단일 선택이어도 배열 (0개 또는 1개)
   onValueChange: (value: string[]) => void;
+  showAllSelected?: boolean; // true: 선택한 항목을 모두 ", "로 이어서 표시 (기본은 "첫 항목 외 N")
   className?: string;
 };
 
-// 선택한 항목이 여러 개면 "첫 항목 외 N" (목록 순서 기준)
-const getSelectedText = (options: SelectOption[], value: string[]): ReactNode => {
+// 선택한 항목이 여러 개면 "첫 항목 외 N" 또는 모두 이어서 (목록 순서 기준)
+const getSelectedText = (
+  options: SelectOption[],
+  value: string[],
+  showAllSelected: boolean,
+): ReactNode => {
   const selected = options.filter((option) => value.includes(option.value));
   if (selected.length === 0) return null;
   if (selected.length === 1) return selected[0].label;
+  if (showAllSelected) {
+    return selected.map((option, index) => (
+      <Fragment key={option.value}>
+        {index > 0 && ', '}
+        {option.label}
+      </Fragment>
+    ));
+  }
   return (
     <>
       {selected[0].label} 외 {selected.length - 1}
@@ -40,13 +54,14 @@ const SelectDropdown = ({
   multiple = false,
   value,
   onValueChange,
+  showAllSelected = false,
   className = '',
 }: SelectDropdownProps) => {
   const [open, setOpen] = useState(false);
   const [highlighted, setHighlighted] = useState(-1);
   const rootRef = useRef<HTMLDivElement>(null);
   const listId = useId();
-  const selectedText = getSelectedText(options, value);
+  const selectedText = getSelectedText(options, value, showAllSelected);
 
   // 바깥을 누르면 닫기
   useEffect(() => {
