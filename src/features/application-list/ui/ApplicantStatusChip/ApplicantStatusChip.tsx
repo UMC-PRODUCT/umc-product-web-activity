@@ -22,11 +22,30 @@ const Chip = ({ status }: { status: ApplicantStatus }) => {
 type ApplicantStatusChipProps = {
   status: ApplicantStatus;
   onStatusChange?: (status: ApplicantStatus) => void; // 없으면 누를 수 없는 칩
+  onDisabledClick?: () => void;
 };
 
 // 피그마 합/불/대기 State Chip: 누르면 배정 상태 변경 메뉴가 열림
 // 디자인 시스템 Menu는 radix 모달 바깥 레이어에 떠서 클릭이 막히므로 radix DropdownMenu로 띄움
-const ApplicantStatusChip = ({ status, onStatusChange }: ApplicantStatusChipProps) => {
+const ApplicantStatusChip = ({
+  status,
+  onStatusChange,
+  onDisabledClick,
+}: ApplicantStatusChipProps) => {
+  if (!onStatusChange && onDisabledClick) {
+    return (
+      <button
+        type="button"
+        aria-disabled
+        aria-label={`배정 상태 ${APPLICANT_STATUS_TAG[status].label}`}
+        onClick={onDisabledClick}
+        className={DISABLED_CHIP_CLASS}
+      >
+        <Chip status={status} />
+      </button>
+    );
+  }
+
   if (!onStatusChange) {
     return (
       <span className={DISABLED_CHIP_CLASS}>

@@ -20,6 +20,8 @@ type PartApplicantListProps = {
   onStatusChange?: (applicant: Applicant, status: ApplicantStatus) => void;
   // 이 지원자의 배정 상태를 지금 바꿀 수 있는지 (서버 권한 + 그 차수의 결정 기간)
   canChangeStatus?: (applicant: Applicant) => boolean;
+  isDecisionClosed?: (applicant: Applicant) => boolean;
+  onClosedStatusClick?: () => void;
   onApplicantClick?: (applicant: Applicant) => void;
   canOpenApplicant?: (applicant: Applicant) => boolean;
 };
@@ -32,6 +34,8 @@ const PartApplicantList = ({
   visibleApplicants,
   onStatusChange,
   canChangeStatus = () => false,
+  isDecisionClosed = () => false,
+  onClosedStatusClick,
   onApplicantClick,
   canOpenApplicant = () => true,
 }: PartApplicantListProps) => (
@@ -74,6 +78,7 @@ const PartApplicantList = ({
                 ? (status) => onStatusChange(applicant, status)
                 : undefined
             }
+            onClosedStatusClick={isDecisionClosed(applicant) ? onClosedStatusClick : undefined}
             onApplicantClick={
               onApplicantClick && canOpenApplicant(applicant)
                 ? () => onApplicantClick(applicant)
