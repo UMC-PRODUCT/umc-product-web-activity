@@ -12,7 +12,17 @@ export const useProjectDetail = (projectId: number | null) =>
   useQuery({
     queryKey: projectKeys.detail(projectId),
     queryFn: projectId === null ? skipToken : () => getProjectDetail(projectId),
-    select: ({ description, logoImageUrl, externalLink, coProductOwners = [] }) => ({
+    select: ({
+      name,
+      productOwner,
+      description,
+      logoImageUrl,
+      externalLink,
+      coProductOwners = [],
+    }) => ({
+      projectName: name ?? '',
+      pmName: formatPersonName(productOwner),
+      pmSchoolName: formatSchoolName(productOwner?.schoolName),
       description: description ?? '',
       logoUrl: logoImageUrl || null,
       planUrl: externalLink || null, // 기획 보기 링크 (없으면 null)

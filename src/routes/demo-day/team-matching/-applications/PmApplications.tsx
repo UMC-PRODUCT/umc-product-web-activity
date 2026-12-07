@@ -45,7 +45,7 @@ const lastFetchedAt = (...queries: { dataUpdatedAt: number; errorUpdatedAt: numb
   );
 
 // PM 챌린저 뷰: 내 프로젝트의 지원 현황만
-const PmApplications = () => {
+const PmApplications = ({ initialApplicantId }: { initialApplicantId?: string }) => {
   const { gisuId, serverChapterId: chapterId } = useSessionStore((state) => state.session);
   const { data: chapters = [] } = useChapters(gisuId);
   const chapterName = chapters.find(({ id }) => id === chapterId)?.name ?? '';
@@ -53,7 +53,9 @@ const PmApplications = () => {
   const [keyword, setKeyword] = useState('');
   const [filters, setFilters] = useState(INITIAL_APPLICATION_FILTERS);
   const [page, setPage] = useState(1);
-  const [selectedApplicantId, setSelectedApplicantId] = useState<string | null>(null);
+  const [selectedApplicantId, setSelectedApplicantId] = useState<string | null>(
+    initialApplicantId ?? null,
+  );
 
   // 내 프로젝트 (진행 중). 로고 · 보조 PM은 프로젝트 상세에서
   const managedProject = useMyManagedProject(gisuId);

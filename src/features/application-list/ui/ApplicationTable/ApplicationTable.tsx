@@ -48,7 +48,7 @@ const ApplicationTable = ({
   const [selectedProjectId, setSelectedProjectId] = useState<number | null>(null);
 
   return (
-    // 열은 화면 폭에 맞춰 줄어들고, 최소 폭보다 좁으면 헤더 · 행이 같이 가로로 스크롤됨
+    // 열은 고정 폭이고, 최소 폭보다 좁으면 헤더 · 행이 같이 가로로 스크롤됨
     <div className={`w-full overflow-x-auto ${className}`}>
       <div className={`flex w-full flex-col ${contentClassName}`}>
         <ApplicationTableHead />

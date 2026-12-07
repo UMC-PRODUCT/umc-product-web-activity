@@ -57,7 +57,7 @@ const TeamCompositionPanel = ({
         </Dialog.Overlay>
         <Dialog.Content
           aria-describedby={undefined}
-          className="fixed top-1/2 left-1/2 z-(--umc-z-dimmed) flex max-h-[calc(100vh-40px)] w-[546px] max-w-[calc(100vw-40px)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl bg-white pb-6 shadow-drop-neutral-2 outline-none"
+          className="fixed top-1/2 left-1/2 z-(--umc-z-dimmed) flex max-h-[calc(100vh-40px)] w-[546px] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl bg-white pb-6 shadow-drop-neutral-2 outline-none"
         >
           <div className="flex items-start">
             <div className="flex-1 pt-8 pr-4 pl-8">

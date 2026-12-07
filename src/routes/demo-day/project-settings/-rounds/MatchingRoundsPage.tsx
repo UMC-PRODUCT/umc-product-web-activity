@@ -1,7 +1,7 @@
 import { useBlocker } from '@tanstack/react-router';
 import { CheckPictogram, WarningTriangleIcon } from '@umc-product/icons';
 import { Button, Dialog, PageHeader, SectionHeader, SegmentedControl } from '@umc-product/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { useChapters } from '@/entities/chapter';
 import { useMatchingScheduleAccess, useSessionStore } from '@/entities/session';
@@ -73,6 +73,8 @@ const ROUND_PLACEHOLDERS = ([1, 2, 3, 'RANDOM'] as const).map((round) => ({
 
 const EMPTY_SETTING: MatchingScheduleSetting = { startDate: null, announceTime: null };
 
+const MAX_TIMEOUT_DELAY = 2_147_483_647;
+
 // 고친 값과 고치기 전 값을 같이 둠 (다른 지부 일정을 다시 불러오지 않고도 저장 안 한 변경을 알 수 있게)
 type Draft = { base: MatchingScheduleSetting; value: MatchingScheduleSetting };
 
@@ -90,7 +92,7 @@ const MatchingRoundsPage = () => {
   const ownChapterId = useSessionStore((state) => state.session.serverChapterId);
   const { chapterScope, editScope } = useMatchingScheduleAccess();
   const toast = useAppToast();
-  const [now] = useState(() => new Date());
+  const [now, setNow] = useState(() => new Date());
 
   const gisuId = useSessionStore((state) => state.session.gisuId);
   const { data: chapters = [], isError: chaptersError } = useChapters(gisuId);
@@ -113,21 +115,37 @@ const MatchingRoundsPage = () => {
   const [savedKey, setSavedKey] = useState<string | null>(null);
   const [savedDialogOpen, setSavedDialogOpen] = useState(false);
 
+  const nextLockTime = Math.min(
+    ...Object.values(serverSchedules ?? {})
+      .map(({ setting }) => parseDate(setting.startDate)?.getTime() ?? Infinity)
+      .filter((time) => time > now.getTime()),
+  );
+  useEffect(() => {
+    if (!Number.isFinite(nextLockTime)) return;
+    const delay = Math.min(Math.max(nextLockTime - Date.now(), 0), MAX_TIMEOUT_DELAY);
+    const timer = setTimeout(() => setNow(new Date()), delay);
+    return () => clearTimeout(timer);
+  }, [nextLockTime, now]);
+
   const currentKey = chapterId === null ? null : toKey(chapterId, track);
   const savedSetting = serverSchedules?.[track].setting ?? EMPTY_SETTING;
-  const draft = (currentKey !== null ? drafts[currentKey]?.value : undefined) ?? savedSetting;
+  const locked = isScheduleLocked(savedSetting, now);
+  const draft =
+    (currentKey !== null && !locked ? drafts[currentKey]?.value : undefined) ?? savedSetting;
   const dirty = !isSameSetting(draft, savedSetting);
   // 서버 일정 그대로면 서버 값을 보여 주고, 고치는 중이면 시작일로 계산
   const schedule =
     !dirty && serverSchedules ? serverSchedules[track].schedule : calculateSchedule(draft);
   // 일정을 불러온 뒤에만 수정 가능. 1차 매칭이 시작되면 일정을 바꿀 수 없음 (저장된 일정 기준)
-  const canEdit = editable && rounds.isSuccess && !isScheduleLocked(savedSetting, now);
+  const canEdit = editable && rounds.isSuccess && !locked;
   const saving =
     save.isPending && save.variables?.chapterId === chapterId && save.variables.track === track;
   const showSaved = savedKey === currentKey && !dirty;
 
   // 저장하지 않고 다른 페이지로 가면 확인 (새로고침 · 탭 닫기는 브라우저 기본 확인)
-  const unsaved = Object.values(drafts).some(({ base, value }) => !isSameSetting(base, value));
+  const unsaved = Object.values(drafts).some(
+    ({ base, value }) => !isSameSetting(base, value) && !isScheduleLocked(base, now),
+  );
   const blocker = useBlocker({
     shouldBlockFn: () => unsaved,
     enableBeforeUnload: unsaved,

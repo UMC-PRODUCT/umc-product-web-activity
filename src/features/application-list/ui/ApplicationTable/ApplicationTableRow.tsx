@@ -77,11 +77,11 @@ const ApplicationTableRow = ({
         <div className={`px-2.5 ${COLUMN_CLASS.part}`}>
           <PartTag part={part} size="md" />
         </div>
-        <div className={`flex flex-col gap-1 px-4 whitespace-nowrap ${COLUMN_CLASS.challenger}`}>
+        <div className={`flex flex-col gap-1 px-3.5 whitespace-nowrap ${COLUMN_CLASS.challenger}`}>
           <p className="text-body-3-medium text-teal-grey-800">{challengerName}</p>
           <p className="text-caption-3-regular text-teal-grey-500">{schoolName}</p>
         </div>
-        <div className={`flex justify-center px-2.5 ${COLUMN_CLASS.status}`}>
+        <div className={`flex px-2.5 ${COLUMN_CLASS.status}`}>
           <Tag variant="weak" color={statusTag.color} size="md">
             {statusTag.label}
           </Tag>
