@@ -11,6 +11,7 @@ import {
   type ProjectApplicationGroup,
   toProjectsQuery,
   useApplicationProjects,
+  useProjectApplicants,
   useProjectsApplicants,
   useProjectsCoPms,
 } from '@/features/application-list';
@@ -24,6 +25,7 @@ import {
   toTotalApplicants,
   useApplicationStatistics,
 } from '@/features/application-stats';
+import { useProjectDetail } from '@/features/applications';
 import { BLOCKED_CHAPTER_MESSAGE, ServerChapterSelect } from '@/features/chapter-select';
 import { toSchoolMatchedCounts, useChapterMatchingStatistics } from '@/features/matching-status';
 import { useDebouncedValue } from '@/shared/lib/useDebouncedValue';
@@ -42,7 +44,17 @@ import { useMatchingPeriodAccess } from './useMatchingPeriodAccess';
 const SEARCH_DEBOUNCE = { delay: 300, maxWait: 1000 };
 
 // 어드민 뷰: 지부별 지원 통계 + 전체 프로젝트 지원 목록
-const AdminApplications = ({ initialChapterId }: { initialChapterId?: number }) => {
+type OpenedApplicant = { projectId: number; applicantId: string };
+
+type AdminApplicationsProps = {
+  initialChapterId?: number;
+  initialOpenedApplicant?: OpenedApplicant | null;
+};
+
+const AdminApplications = ({
+  initialChapterId,
+  initialOpenedApplicant = null,
+}: AdminApplicationsProps) => {
   const { role, gisuId, serverChapterId: ownChapterId } = useSessionStore((state) => state.session);
   const ownChapterOnly = getChapterScope(role) === 'OWN' && role !== 'CHAPTER_ADMIN';
   // 권한표: 중앙운영진 · 학교회장단 · 학교운영진은 지원 시트까지만
@@ -75,10 +87,9 @@ const AdminApplications = ({ initialChapterId }: { initialChapterId?: number }) 
   const [filters, setFilters] = useState(INITIAL_APPLICATION_FILTERS);
   const [page, setPage] = useState(1);
   const [selectedProjectId, setSelectedProjectId] = useState<number | null>(null);
-  const [openedApplicant, setOpenedApplicant] = useState<{
-    projectId: number;
-    applicantId: string;
-  } | null>(null);
+  const [openedApplicant, setOpenedApplicant] = useState<OpenedApplicant | null>(
+    initialOpenedApplicant,
+  );
 
   // 학교 필터는 고른 지부 소속 학교 (값은 학교 ID)
   const filterDropdowns = APPLICATION_FILTERS.map((filter) =>
@@ -103,9 +114,18 @@ const AdminApplications = ({ initialChapterId }: { initialChapterId?: number }) 
   const rowProjectIds = rows.map(({ projectId }) => projectId);
   const applicants = useProjectsApplicants(rowProjectIds);
   const coPms = useProjectsCoPms(rowProjectIds);
+  const outsideProjectId =
+    openedApplicant && projects.isSuccess && !rowProjectIds.includes(openedApplicant.projectId)
+      ? openedApplicant.projectId
+      : null;
+  const outsideApplicants = useProjectApplicants(outsideProjectId);
+  const { data: outsideProject } = useProjectDetail(outsideProjectId);
   // 배정 상태 변경 (서버 권한 기준: 지부장 · 학교 운영진은 조회만)
-  const statusControl = useApplicantStatusControl(chapterId, rowProjectIds);
-  const { isModalLocked, isCurrentRound, isResultPublished } = useMatchingPeriodAccess(chapterId);
+  const statusControl = useApplicantStatusControl(
+    chapterId,
+    outsideProjectId === null ? rowProjectIds : [...rowProjectIds, outsideProjectId],
+  );
+  const { isModalLocked, canOpenApplicant, isResultPublished } = useMatchingPeriodAccess(chapterId);
   const hidesUnpublishedResult = !canOpenProject || !canManageChapter;
 
   // 프로젝트 줄 + 지원자. 차수 필터는 지원자만 거름 (고른 차수가 없으면 전체)
@@ -121,8 +141,18 @@ const AdminApplications = ({ initialChapterId }: { initialChapterId?: number }) 
   const openedGroup = openedApplicant
     ? groups.find(({ project }) => project.projectId === openedApplicant.projectId)
     : undefined;
+  const openedProject =
+    openedGroup?.project ??
+    (outsideProjectId !== null && outsideProject
+      ? {
+          projectId: outsideProjectId,
+          projectName: outsideProject.projectName,
+          challengerName: outsideProject.pmName,
+          schoolName: outsideProject.pmSchoolName,
+        }
+      : undefined);
   const openedApplicantRow =
-    openedGroup?.applicants.find(
+    (openedGroup?.applicants ?? outsideApplicants.data ?? []).find(
       ({ applicantId }) => applicantId === openedApplicant?.applicantId,
     ) ?? null;
   const canOpenApplication = canReadApplication && canManageChapter && !isModalLocked;
@@ -289,7 +319,7 @@ const AdminApplications = ({ initialChapterId }: { initialChapterId?: number }) 
                               setOpenedApplicant({ projectId: project.projectId, applicantId })
                           : undefined
                       }
-                      canOpenApplicant={isCurrentRound}
+                      canOpenApplicant={canOpenApplicant}
                     />
                   )}
                 </div>
@@ -324,24 +354,25 @@ const AdminApplications = ({ initialChapterId }: { initialChapterId?: number }) 
         onClosedStatusClick={statusControl.showDecisionClosedToast}
         isUpdatingStatus={statusControl.isUpdating}
         canReadApplication={canReadApplication && canManageChapter}
-        canOpenApplicant={isCurrentRound}
+        canOpenApplicant={canOpenApplicant}
       />
-      {openedGroup && (
+      {openedProject && canOpenApplication && (
         <ApplicantApplicationModal
-          project={openedGroup.project}
+          project={openedProject}
           applicant={openedApplicantRow}
+          chapterId={chapterId}
           chapterName={chapterName}
           onClose={() => setOpenedApplicant(null)}
-          onStatusChange={statusControl.changeStatus(openedGroup.project.projectId)}
+          onStatusChange={statusControl.changeStatus(openedProject.projectId)}
           canChangeStatus={
             openedApplicantRow !== null &&
             canManageChapter &&
-            statusControl.canChangeStatus(openedGroup.project.projectId)(openedApplicantRow)
+            statusControl.canChangeStatus(openedProject.projectId)(openedApplicantRow)
           }
           onClosedStatusClick={
             openedApplicantRow !== null &&
             canManageChapter &&
-            statusControl.isDecisionClosed(openedGroup.project.projectId)(openedApplicantRow)
+            statusControl.isDecisionClosed(openedProject.projectId)(openedApplicantRow)
               ? statusControl.showDecisionClosedToast
               : undefined
           }
