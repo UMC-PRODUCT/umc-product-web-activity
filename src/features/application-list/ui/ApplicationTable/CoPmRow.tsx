@@ -12,7 +12,7 @@ const CoPmRow = ({ challengerName, schoolName }: ProjectCoPm) => (
       <div className={`px-2.5 ${COLUMN_CLASS.part}`}>
         <PartTag part="pm" size="md" />
       </div>
-      <div className={`flex flex-col gap-1 px-4 whitespace-nowrap ${COLUMN_CLASS.challenger}`}>
+      <div className={`flex flex-col gap-1 px-3.5 whitespace-nowrap ${COLUMN_CLASS.challenger}`}>
         <p className="text-body-3-medium text-teal-grey-800">{challengerName}</p>
         <p className="text-caption-2-regular text-teal-grey-500">{schoolName}</p>
       </div>
