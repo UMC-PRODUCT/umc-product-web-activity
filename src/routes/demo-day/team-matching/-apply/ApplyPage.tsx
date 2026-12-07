@@ -70,6 +70,7 @@ const ApplyPage = ({ projectId }: ApplyPageProps) => {
   const [uploadingIds, setUploadingIds] = useState<number[]>([]);
   const [fileErrors, setFileErrors] = useState<Record<number, string>>({});
   const [submitted, setSubmitted] = useState(false);
+  const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
   // 사용자가 답변을 고쳤는지 (불러온 초안을 채운 것만으로는 저장하지 않음)
   const [isEdited, setIsEdited] = useState(false);
   const [isDraftApplied, setIsDraftApplied] = useState(false);
@@ -150,7 +151,7 @@ const ApplyPage = ({ projectId }: ApplyPageProps) => {
   const isLastStep = step === 'PART' || !hasPartStep;
 
   return (
-    <Dialog.Root open onOpenChange={(open) => !open && !submitted && goToProjects()}>
+    <Dialog.Root open onOpenChange={(open) => !open && !submitted && setLeaveConfirmOpen(true)}>
       {/* 시트는 딤과 같은 층에 두고, 그 위 dialog 층은 제출 완료 창이 씀 */}
       <Dialog.Portal>
         <Dialog.Overlay asChild>
@@ -160,9 +161,9 @@ const ApplyPage = ({ projectId }: ApplyPageProps) => {
           aria-describedby={undefined}
           onOpenAutoFocus={(e) => e.preventDefault()}
           // 제출 완료 창이 떠 있으면 바깥 클릭 · ESC는 그 창에서만 처리
-          onInteractOutside={(e) => submitted && e.preventDefault()}
-          onEscapeKeyDown={(e) => submitted && e.preventDefault()}
-          className="fixed top-1/2 left-1/2 z-(--umc-z-dimmed) max-h-[calc(100vh-40px)] w-[1000px] max-w-[calc(100vw-40px)] -translate-x-1/2 -translate-y-1/2 scrollbar-none overflow-y-auto rounded-[20px] outline-none"
+          onInteractOutside={(e) => (submitted || leaveConfirmOpen) && e.preventDefault()}
+          onEscapeKeyDown={(e) => (submitted || leaveConfirmOpen) && e.preventDefault()}
+          className="fixed top-1/2 left-1/2 z-(--umc-z-dimmed) max-h-[calc(100vh-40px)] w-[1000px] -translate-x-1/2 -translate-y-1/2 scrollbar-none overflow-y-auto rounded-[20px] outline-none"
         >
           <Dialog.Title className="sr-only">
             {project?.projectName ?? '프로젝트'} 지원하기
@@ -292,6 +293,18 @@ const ApplyPage = ({ projectId }: ApplyPageProps) => {
             feedback.afterSubmitConfirm(matchingRoundId);
             goToProjects();
           }}
+        />
+        <SubmittedDialog
+          className="pointer-events-auto"
+          open={leaveConfirmOpen}
+          onOpenChange={setLeaveConfirmOpen}
+          color="error"
+          title="지원서 작성을 그만할까요?"
+          description="작성한 내용은 자동 저장되며, 다음 차수가 시작되면 사라져요"
+          cancelLabel="이어서 작성"
+          onCancel={() => setLeaveConfirmOpen(false)}
+          confirmLabel="나가기"
+          onConfirm={goToProjects}
         />
       </Dialog.Portal>
     </Dialog.Root>
