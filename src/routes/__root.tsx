@@ -23,6 +23,7 @@ import { toId } from '@/shared/api/toId';
 import { getSsoClient } from '@/shared/auth/sso-client';
 import { HOME_PATH } from '@/shared/config/teamMatchingMenu';
 import { RouterLink } from '@/shared/ui/RouterLink';
+import { PcRecommendDialog } from '@/widgets/dialog';
 import { Footer } from '@/widgets/footer';
 import { Header } from '@/widgets/header';
 import { ToastProvider } from '@/widgets/toast';
@@ -95,6 +96,7 @@ const RootComponent = () => {
           </div>
           {!hideChrome && <Footer />}
         </div>
+        <PcRecommendDialog />
       </ToastProvider>
       <TanStackRouterDevtools />
     </LinkProvider>
