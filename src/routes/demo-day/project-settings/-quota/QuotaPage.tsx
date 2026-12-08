@@ -26,6 +26,7 @@ import {
   savePartQuotas,
   type SavePartQuotasRequest,
 } from '@/features/project-quota/api/savePartQuotas';
+import { ApiError } from '@/shared/api/client';
 import { formatSchoolName } from '@/shared/lib/formatSchoolName';
 import SelectDropdown from '@/widgets/filterDropdownGroup/SelectDropdown';
 import { useAppToast } from '@/widgets/toast';
@@ -122,11 +123,21 @@ const QuotaPage = ({ initialChapterId, onChapterChange }: QuotaPageProps) => {
       queryClient.invalidateQueries({ queryKey: ['projects'] });
       queryClient.invalidateQueries({ queryKey: ['managed-projects'] });
     },
-    onError: () => {
-      showToast(
-        '매칭 완료 인원과 현재 차수 합격 처리 인원의 합계보다 TO를 적게 설정할 수 없어요. 필요 시 매칭 또는 합격 처리를 취소한 후 다시 시도해 주세요.',
-        { color: 'error' },
-      );
+    onError: (error) => {
+      const code = error instanceof ApiError ? error.code : null;
+      if (code === 'PROJECT-0257') {
+        showToast('파트 인원보다 TO가 많아요. 초과한 파트의 TO를 줄여 주세요.', { color: 'error' });
+      } else if (code === 'PROJECT-0252') {
+        showToast('매칭·합격된 인원보다 TO를 적게 설정할 수 없어요. 취소 후 다시 시도해 주세요.', {
+          color: 'error',
+        });
+      } else if (code === 'PROJECT-0256') {
+        showToast('파트별 참여 인원이 아직 등록되지 않아 TO를 배정할 수 없어요', {
+          color: 'error',
+        });
+      } else {
+        showToast('저장에 실패했어요. 잠시 후 다시 시도해 주세요.', { color: 'error' });
+      }
     },
   });
 
@@ -147,9 +158,9 @@ const QuotaPage = ({ initialChapterId, onChapterChange }: QuotaPageProps) => {
   const partTotal = (part: string) =>
     projects.reduce((sum, p) => sum + (draft[String(p.projectId!)]?.[part] ?? 0), 0);
   const partTotalAll = (part: string) =>
-    Number(data?.summary?.find((s) => s.part === part)?.allocatedQuota ?? 0);
+    Number(data?.summary?.find((s) => s.part === part)?.availableCount ?? 0);
   const partQuota = (part: string) =>
-    Number(data?.filteredSummary?.find((s) => s.part === part)?.allocatedQuota ?? 0);
+    Number(data?.filteredSummary?.find((s) => s.part === part)?.availableCount ?? 0);
 
   const handleCellClick = (projectId: string, part: string, disabled: boolean) => {
     const isLocked = columns.find((c) => c.part === part)?.canEdit?.allowed === false;
@@ -287,7 +298,8 @@ const QuotaPage = ({ initialChapterId, onChapterChange }: QuotaPageProps) => {
             <div className="mt-16 flex flex-col">
               <SectionHeader title="프로젝트별 파트 TO" />
               <span className="mt-1.5 mb-6 pl-1.5 text-body-2-regular text-teal-grey-600">
-                매칭이 시작되면 프로젝트TO를 수정할 수 없어요
+                지원 기간에는 프로젝트 TO를 수정할 수 없어요. 수정은 차수별 매칭 기간과 랜덤 매칭
+                기간에 가능해요.
               </span>
             </div>
 
