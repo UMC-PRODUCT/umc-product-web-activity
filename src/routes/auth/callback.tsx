@@ -1,6 +1,7 @@
 import { createFileRoute, useRouter } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 
+import { resetViewSwitchBannerSeen } from '@/features/view-switch-banner';
 import { getSsoClient } from '@/shared/auth/sso-client';
 import AuthBusyScreen from '@/shared/ui/AuthBusyScreen';
 
@@ -19,6 +20,7 @@ function CallbackPage() {
       .then(
         (result) => {
           if (!cancelled && result.status === 'success') {
+            resetViewSwitchBannerSeen();
             router.history.replace(result.returnTo);
           }
         },
