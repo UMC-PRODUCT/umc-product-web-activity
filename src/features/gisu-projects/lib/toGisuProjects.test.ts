@@ -1,39 +1,30 @@
 import { describe, expect, it } from 'vitest';
 
-import type { GisuOrganizationResponse } from '../api/getGisuProjects';
 import { toGisuGenerations, toGisuProjects } from './toGisuProjects';
 
 describe('toGisuGenerations', () => {
-  it('기수 번호 내림차순으로, 기수마다 지부(chapterId · chapterName 응답)를 붙인다', () => {
+  it('기수 번호 내림차순으로 정렬한다', () => {
     // 운영 서버 실제 응답처럼 ID · 기수 번호가 문자열
-    const generations = toGisuGenerations(
-      {
-        content: [
-          { gisuId: '5', generation: '10' },
-          { gisuId: '6', generation: '11' },
-        ],
-      } as never,
-      {
-        gisus: [{ gisuId: '6', chapters: [{ chapterId: '30', chapterName: '쿼카' }] }],
-      } as unknown as GisuOrganizationResponse,
-    );
+    const generations = toGisuGenerations({
+      content: [
+        { gisuId: '5', generation: '10' },
+        { gisuId: '6', generation: '11' },
+      ],
+    } as never);
 
     expect(generations).toEqual([
-      { gisuId: '6', generation: 11, chapters: [{ id: '30', name: '쿼카' }] },
-      { gisuId: '5', generation: 10, chapters: [] },
+      { gisuId: '6', generation: 11 },
+      { gisuId: '5', generation: 10 },
     ]);
   });
 
   it('진행 중인(활성) 기수는 뺀다', () => {
-    const generations = toGisuGenerations(
-      {
-        content: [
-          { gisuId: '6', generation: '11', isActive: true },
-          { gisuId: '5', generation: '10', isActive: false },
-        ],
-      } as never,
-      { gisus: [] },
-    );
+    const generations = toGisuGenerations({
+      content: [
+        { gisuId: '6', generation: '11', isActive: true },
+        { gisuId: '5', generation: '10', isActive: false },
+      ],
+    } as never);
 
     expect(generations.map(({ generation }) => generation)).toEqual([10]);
   });
@@ -43,7 +34,6 @@ describe('toGisuProjects', () => {
   const generation = {
     gisuId: '5',
     generation: 10,
-    chapters: [{ id: '20', name: 'Nova' }],
   };
 
   it('수상작 표로 수상과 브랜드 상세 ID를 붙인다', () => {
@@ -81,5 +71,15 @@ describe('toGisuProjects', () => {
       { id: '1' as never, name: '머핀' },
     ]);
     expect(project.award).toBeNull();
+  });
+
+  it('서버 썸네일이 없으면 수상작만 브랜드 팀 썸네일로 채운다', () => {
+    const [muffin, other] = toGisuProjects(generation, [
+      { id: '11' as never, name: '머핀', thumbnailImageUrl: null as never },
+      { id: '12' as never, name: '다른 프로젝트', thumbnailImageUrl: null as never },
+    ]);
+    // 이미지 주소는 빌드 도구가 바꿔서 파일 이름 대신 채워졌는지만 봄
+    expect(muffin.thumbnailUrl).toEqual(expect.any(String));
+    expect(other.thumbnailUrl).toBeNull();
   });
 });

@@ -32,6 +32,8 @@ import { ToastProvider } from '@/widgets/toast';
 const PUBLIC_PATHS = ['/login', '/auth/callback', '/'];
 // 비로그인도 볼 수 있지만, 로그인했으면 내 정보로 세션을 채우는 화면 (이 외에는 로그인 필요)
 const GUEST_PATHS = [HOME_PATH, '/guide', '/projects'];
+// 아래 경로로 시작하는 화면도 비로그인 허용 (기수별 프로젝트 상세 /projects/:id)
+const GUEST_PATH_PREFIXES = ['/projects/'];
 const CHROME_HIDDEN_PATHS = ['/login', '/auth/callback', '/'];
 
 // 끝의 '/'는 같은 화면으로 봄 (/guide/ → /guide)
@@ -110,7 +112,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     // 로그인 · 콜백은 토큰 없이 들어와야 함
     if (PUBLIC_PATHS.includes(pathname)) return;
 
-    const isGuestPath = GUEST_PATHS.includes(pathname);
+    const isGuestPath =
+      GUEST_PATHS.includes(pathname) ||
+      GUEST_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix));
     const loginRedirect = location.href;
     const toLogin = () =>
       redirect({
@@ -153,6 +157,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           if (isGuestPath) return null;
           throw toLogin();
         }
+        // 누구나 보는 화면은 내 정보를 못 불러와도(권한 · 서버 오류) 비로그인처럼 보여 줌
+        if (isGuestPath) return null;
         throw error;
       });
     if (!myInfo) {

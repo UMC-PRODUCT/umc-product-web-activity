@@ -12,7 +12,6 @@ import {
   type GisuProjectFilterKey,
   GisuProjectSkeleton,
   INITIAL_GISU_PROJECT_FILTERS,
-  useChapterProjectIds,
   useGisuProjectPageSize,
   useGisuProjects,
 } from '@/features/gisu-projects';
@@ -22,7 +21,6 @@ import {
   toProject,
   useProjectWithDetail,
 } from '@/features/project-list';
-import { getBrandProjectUrl } from '@/shared/config/externalLinks';
 import { FilterDropdownGroup } from '@/widgets/filterDropdownGroup';
 import { SearchBar } from '@/widgets/searchBar';
 
@@ -30,16 +28,12 @@ import ProjectDetailModal from '../demo-day/team-matching/-projects/ProjectDetai
 
 const BREADCRUMBS = [{ label: '기수별 프로젝트' }];
 
-// 피그마: 기수를 고르기 전에는 지부 필터를 숨기고, 기수를 고르면 나타남
-const FILTER_KEYS: GisuProjectFilterKey[] = ['generation', 'award'];
-const FILTER_KEYS_WITH_CHAPTER: GisuProjectFilterKey[] = ['generation', 'chapter', 'award'];
-
 // 상세 모달: 매칭이 끝난 프로젝트로 보고 모든 파트의 인원 · TO를 그대로 보여 줌
 const FINISHED_PERIOD: ProjectPeriod = { track: 'PE', phase: 'MATCHING', round: 3 };
 
 // 기수별 프로젝트 (사이드바 없는 전체 폭 화면)
 // 피그마 반응형: 768 이상 좌우 64 · 767 이하 좌우 20. 검색 · 필터 줄은 1440 이상 1:2, 768~1439 1:1, 767 이하 위아래로 나뉨
-// 카드: 수상작은 브랜드 사이트 상세(새 탭), 그 외는 프로젝트 목록과 같은 상세 모달
+// 카드: 수상작은 상세 화면(/projects/:id), 그 외는 프로젝트 목록과 같은 상세 모달
 const GisuProjectsPage = () => {
   const pageSize = useGisuProjectPageSize();
   // 팀원 구성 조회는 로그인이 필요해서 비로그인에게는 팀원 구성 버튼을 숨김
@@ -51,17 +45,10 @@ const GisuProjectsPage = () => {
 
   const gisuProjects = useGisuProjects();
   const generations = useMemo(() => gisuProjects.data?.generations ?? [], [gisuProjects.data]);
-  const selectedGisuId =
-    generations.find(({ generation }) => String(generation) === filters.generation[0])?.gisuId ??
-    null;
-  const chapterProjects = useChapterProjectIds(selectedGisuId, filters.chapter);
-  const isPending = gisuProjects.isPending || chapterProjects.isPending;
-  const isError = gisuProjects.isError || chapterProjects.isError;
+  const { isPending, isError } = gisuProjects;
 
-  const filterDropdowns = useMemo(
-    () => getGisuProjectFilters(generations, filters.generation),
-    [generations, filters.generation],
-  );
+  // 필터는 기수 · 수상 이력 두 개만
+  const filterDropdowns = useMemo(() => getGisuProjectFilters(generations), [generations]);
   // 화면 폭이 바뀌어 페이지 수가 줄면 마지막 페이지로 맞춰 보여 줌
   const {
     projects,
@@ -71,7 +58,6 @@ const GisuProjectsPage = () => {
     projects: gisuProjects.data?.projects ?? [],
     keyword,
     filters,
-    chapterProjectIds: chapterProjects.ids,
     page,
     pageSize,
   });
@@ -87,8 +73,7 @@ const GisuProjectsPage = () => {
   };
 
   const handleFilterChange = (key: GisuProjectFilterKey, value: string[]) => {
-    // 기수가 바뀌면 지부 목록도 바뀌므로 고른 지부를 비움
-    setFilters((prev) => ({ ...prev, [key]: value, ...(key === 'generation' && { chapter: [] }) }));
+    setFilters((prev) => ({ ...prev, [key]: value }));
     setPage(1);
   };
 
@@ -109,7 +94,6 @@ const GisuProjectsPage = () => {
           {/* 좁은 화면에서 필터가 넘치면 다음 줄로 (가로 스크롤이면 펼친 목록이 잘림) */}
           <FilterDropdownGroup
             filters={filterDropdowns}
-            keys={filters.generation.length > 0 ? FILTER_KEYS_WITH_CHAPTER : FILTER_KEYS}
             values={filters}
             onValueChange={handleFilterChange}
             className="flex-wrap md:justify-end wide:col-span-2"
@@ -129,15 +113,7 @@ const GisuProjectsPage = () => {
             <ul className={GISU_PROJECT_GRID_CLASS}>
               {projects.map((project) => (
                 <li key={project.id} className="flex flex-col">
-                  <GisuProjectCard
-                    project={project}
-                    href={
-                      project.brandProjectId
-                        ? getBrandProjectUrl(project.brandProjectId)
-                        : undefined
-                    }
-                    onClick={() => setSelectedProject(project)}
-                  />
+                  <GisuProjectCard project={project} onClick={() => setSelectedProject(project)} />
                 </li>
               ))}
             </ul>
