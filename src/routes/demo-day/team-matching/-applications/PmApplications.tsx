@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useChapters } from '@/entities/chapter';
 import { useSessionStore } from '@/entities/session';
 import {
+  type Applicant,
   APPLICATION_FILTERS,
   type ApplicationFilterKey,
   ApplicationTable,
@@ -72,7 +73,10 @@ const PmApplications = ({ initialApplicantId }: { initialApplicantId?: string })
   const current = (statistics.data && getCurrentRound(statistics.data)) ?? scheduleRound;
   const matchingStatistics = useChapterMatchingStatistics(chapterId);
   const schoolMatched = matchingStatistics.data && toSchoolMatchedCounts(matchingStatistics.data);
-  const { canOpenApplicant } = useMatchingPeriodAccess(chapterId);
+  const { canOpenApplicant: canOpenInPeriod, isResultPublished } =
+    useMatchingPeriodAccess(chapterId);
+  const canOpenApplicant = (applicant: Applicant) =>
+    canOpenInPeriod(applicant) && !(applicant.status === 'FAILED' && isResultPublished(applicant));
 
   // 02 지원자 목록: 프로젝트 하나라 전체를 받아 화면에서 검색 · 필터 · 페이지를 나눔
   const applicants = useProjectApplicants(projectId, 30_000);
@@ -80,7 +84,9 @@ const PmApplications = ({ initialApplicantId }: { initialApplicantId?: string })
   const filteredApplicants = filterPmApplicants(allApplicants, keyword, filters);
   const totalPages = Math.max(1, Math.ceil(filteredApplicants.length / APPLICANTS_PER_PAGE));
   const selectedApplicant =
-    allApplicants.find(({ applicantId }) => applicantId === selectedApplicantId) ?? null;
+    allApplicants.find(
+      (applicant) => applicant.applicantId === selectedApplicantId && canOpenApplicant(applicant),
+    ) ?? null;
   // 배정 상태 변경 (담당 PM은 서버 권한이 있음. 결정 기간인 차수만)
   const statusControl = useApplicantStatusControl(chapterId, projectId === null ? [] : [projectId]);
 

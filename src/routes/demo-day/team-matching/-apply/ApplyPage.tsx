@@ -161,7 +161,11 @@ const ApplyPage = ({ projectId }: ApplyPageProps) => {
           aria-describedby={undefined}
           onOpenAutoFocus={(e) => e.preventDefault()}
           // 제출 완료 창이 떠 있으면 바깥 클릭 · ESC는 그 창에서만 처리
-          onInteractOutside={(e) => (submitted || leaveConfirmOpen) && e.preventDefault()}
+          onInteractOutside={(e) => {
+            const isInsideDialog =
+              e.target instanceof Element && e.target.closest('.umc-dialog__viewport') !== null;
+            if (submitted || leaveConfirmOpen || isInsideDialog) e.preventDefault();
+          }}
           onEscapeKeyDown={(e) => (submitted || leaveConfirmOpen) && e.preventDefault()}
           className="fixed top-1/2 left-1/2 z-(--umc-z-dimmed) max-h-[calc(100vh-40px)] w-[1000px] -translate-x-1/2 -translate-y-1/2 scrollbar-none overflow-y-auto rounded-[20px] outline-none"
         >

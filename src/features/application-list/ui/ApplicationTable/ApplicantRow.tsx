@@ -65,8 +65,8 @@ const ApplicantRow = ({
           onApplicantClick();
         },
       })}
-      className={`flex h-[68px] w-full items-center border-b border-teal-grey-100/60 bg-white pr-16 pl-[160px] hover:bg-teal-grey-75 ${
-        onApplicantClick ? 'cursor-pointer' : ''
+      className={`flex h-[68px] w-full items-center border-b border-teal-grey-100/60 bg-white pr-16 pl-[160px] ${
+        onApplicantClick ? 'cursor-pointer hover:bg-teal-grey-75' : ''
       }`}
     >
       <p className="flex h-[50px] w-[74px] shrink-0 items-center justify-center text-body-2-medium whitespace-nowrap text-teal-grey-800">
