@@ -192,12 +192,14 @@ const ProjectsPage = ({ initialChapterId, onChapterChange }: ProjectsPageProps) 
 
   return (
     <main className="flex flex-col items-start gap-8 px-8 pt-12 pb-20 wide:pr-32">
-      <PageHeader
-        className="min-w-[1082px]"
-        breadcrumbs={BREADCRUMBS}
-        title="프로젝트 관리"
-        description={getDescription(role, resolvedView)}
-      />
+      <div className="w-full overflow-hidden">
+        <PageHeader
+          className="min-w-[1082px]"
+          breadcrumbs={BREADCRUMBS}
+          title="프로젝트 관리"
+          description={getDescription(role, resolvedView)}
+        />
+      </div>
       <div className="w-full overflow-x-auto overscroll-x-contain wide:overflow-visible">
         <div className="flex w-[1082px] flex-col wide:w-full">
           <div
