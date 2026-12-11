@@ -39,7 +39,7 @@ const ROW1: DayColumn[] = [
         start: '12월 15일 00:00',
         end: '20:00',
       },
-      { round: '2차', label: '매칭 결과 발표', variant: 'result', singleTime: '12월 15일 22:00' },
+      { round: '1차', label: '매칭 결과 발표', variant: 'result', singleTime: '12월 15일 22:00' },
     ],
   },
   {

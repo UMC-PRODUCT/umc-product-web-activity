@@ -148,7 +148,9 @@ const GuideCard = ({
               )}
               {note && (
                 <div className="rounded-[10px] border border-white/10 bg-white/[0.08] p-3">
-                  <p className="text-[14px] leading-[1.4] text-[#e2e3e3]">{note}</p>
+                  <p className="text-[14px] leading-[1.4] whitespace-pre-line text-[#e2e3e3]">
+                    {note}
+                  </p>
                 </div>
               )}
             </div>
