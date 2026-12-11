@@ -96,8 +96,9 @@ const unwrap = <T>(body: ApiResponse<T>, status: number): T => {
 };
 
 export const api = {
-  get: async <T>(url: string, params?: object) => {
-    const res = await apiClient.get<ApiResponse<T>>(url, { params });
+  // options.skipAuth: 로그인 여부와 상관없이 모두에게 같은 공개 응답이 필요할 때 토큰 없이 부름
+  get: async <T>(url: string, params?: object, options?: { skipAuth?: boolean }) => {
+    const res = await apiClient.get<ApiResponse<T>>(url, { params, ...options });
     return unwrap(res.data, res.status);
   },
   post: async <T>(url: string, body?: unknown) => {

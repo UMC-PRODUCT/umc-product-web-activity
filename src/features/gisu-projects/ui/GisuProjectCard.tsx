@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router';
 import { Tag } from '@umc-product/react';
 
 import { GISU_PROJECT_AWARD_LABEL } from '../model/gisuProjectFilters';
@@ -5,16 +6,16 @@ import type { GisuProject } from '../model/types';
 
 type GisuProjectCardProps = {
   project: GisuProject;
-  href?: string; // 있으면 이 주소를 새 탭으로 엶 (수상작 → 브랜드 사이트 상세)
-  onClick?: () => void; // href가 없을 때 (상세 모달 열기)
+  onClick?: () => void; // 상세 화면이 없는 프로젝트 (상세 모달 열기)
 };
 
 const OVERLAY_CLASS = 'absolute inset-0 z-10 cursor-pointer rounded-xl outline-none';
 
 // 피그마 .primitive/Project Card (Usage=Public): 썸네일 + 이름 · 수상 태그 + 소개 두 줄 + 기수 · 파트
 // 반응형 모든 폭에서 같은 크기의 글자 · 여백을 쓰고, 카드 폭만 그리드에 맞춰 늘어남
-const GisuProjectCard = ({ project, href, onClick }: GisuProjectCardProps) => {
-  const { name, description, parts, generation, award, thumbnailUrl } = project;
+// 수상작은 상세 화면(/projects/:id)으로 이동하고, 그 외는 onClick (상세 모달)
+const GisuProjectCard = ({ project, onClick }: GisuProjectCardProps) => {
+  const { name, description, parts, generation, award, brandProjectId, thumbnailUrl } = project;
 
   return (
     // 피그마 Project Card/Animation: hover하면 카드가 4px 위로 올라가며 1.5px teal 테두리 (0.3s)
@@ -22,12 +23,11 @@ const GisuProjectCard = ({ project, href, onClick }: GisuProjectCardProps) => {
     <div className="group relative flex flex-col pt-1">
       <article className="flex flex-1 flex-col overflow-hidden rounded-xl bg-white shadow-drop-neutral-2 ring-teal-200 transition-[transform,box-shadow] duration-300 ease-[cubic-bezier(0.5,0,0.5,1)] group-focus-within:-translate-y-1 group-focus-within:ring-2 group-hover:-translate-y-1 group-hover:ring-[1.5px] motion-reduce:transition-none">
         {/* 카드 안에 제목 · 문단이 있어 링크 · 버튼으로 감쌀 수 없어서 카드 전체를 덮는 링크 · 버튼을 둠 */}
-        {href ? (
-          <a
-            href={href}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`${name} 상세 보기 (새 탭)`}
+        {brandProjectId ? (
+          <Link
+            to="/projects/$projectId"
+            params={{ projectId: brandProjectId }}
+            aria-label={`${name} 상세 보기`}
             className={OVERLAY_CLASS}
           />
         ) : (

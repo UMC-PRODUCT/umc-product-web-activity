@@ -88,7 +88,8 @@ const NoticeListPage = ({
           </p>
         )}
         {showControl && (
-          <div className="flex items-center gap-2">
+          // 지부가 많아 폭을 넘으면 지부 탭 · 공지 작성 버튼을 함께 가로 스크롤 (페이지 밖으로 밀려 배경이 잘리지 않게)
+          <div className="flex scrollbar-none items-center gap-2 overflow-x-auto">
             <div className="flex-1">
               <ServerChapterSelect
                 chapters={allChapters}
@@ -110,7 +111,7 @@ const NoticeListPage = ({
                 disabled={!canManage}
                 leadingIcon={<AddIcon size={14} />}
                 // 피그마: 지부 선택 줄 높이(46px)에 맞춰 늘어나고, 여백은 왼쪽 12 · 아이콘 간격 8 · 오른쪽 16
-                className="gap-2 pr-4 pl-3 [--umc-button-height:46px]"
+                className="shrink-0 gap-2 pr-4 pl-3 [--umc-button-height:46px]"
                 onClick={() => chapterId !== null && onWrite(String(chapterId))}
               >
                 공지 작성

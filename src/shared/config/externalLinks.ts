@@ -3,12 +3,7 @@
 export const EXTERNAL_LINKS = {
   inquiry: 'http://pf.kakao.com/_MDxhqX', // 헤더 문의사항
   umcWebsite: 'https://university.neordinary.com', // 헤더 UMC 바로가기
-  projects: 'https://university.neordinary.com/projects',
 } as const;
-
-// 기수별 프로젝트 카드 → 브랜드 사이트 프로젝트 상세
-export const getBrandProjectUrl = (projectId: string) =>
-  `${EXTERNAL_LINKS.projects}/${encodeURIComponent(projectId)}`;
 
 // 새 탭으로 열고, 열린 페이지가 이 탭에 접근하지 못하게 noopener
 export const openExternalLink = (url: string) => {

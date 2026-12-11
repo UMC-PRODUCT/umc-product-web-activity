@@ -30,8 +30,8 @@ import { useProjectPeriod } from './useProjectPeriod';
 // 검색어를 입력하는 동안은 조회하지 않고, 멈추면 조회
 const KEYWORD_DEBOUNCE_MS = 300;
 
-// 지부 필터 없이 전체 목록으로 시작하는 권한
-const ALL_CHAPTER_ROLES: Role[] = ['SUPER_ADMIN', 'HQ_LEAD', 'HQ_ADMIN', 'CHAPTER_ADMIN'];
+// 지부 필터 없이 전체 목록으로 시작하는 권한 (중앙운영 · 지부장은 소속 지부로 고정해서 시작)
+const ALL_CHAPTER_ROLES: Role[] = ['SUPER_ADMIN', 'HQ_LEAD'];
 
 // 프로젝트 목록: 주소는 하나, 권한(뷰)과 지원 · 매칭 기간에 따라 상세 모달 버튼만 달라짐
 // 프로젝트 조회는 어드민 · 챌린저 상관없이 전 지부를 볼 수 있음
@@ -44,7 +44,7 @@ const ProjectListPage = () => {
   const [keyword, setKeyword] = useState('');
   const [searchKeyword, setSearchKeyword] = useState('');
   // 처음에는 사용자 소속 지부(매칭 지부 이동 반영)로 거른 목록
-  // 여러 지부를 보는 운영진(최고 관리자 · 총괄단 · 중앙운영 · 지부장)과 소속이 없는 사용자(비로그인)는 전체
+  // 최고 관리자 · 총괄단과 소속이 없는 사용자(비로그인)는 전체
   const [filters, setFilters] = useState(() =>
     session.serverChapterId === null || ALL_CHAPTER_ROLES.includes(session.role)
       ? INITIAL_PROJECT_FILTERS
@@ -92,26 +92,27 @@ const ProjectListPage = () => {
   };
 
   return (
-    // 피그마 1440: 사이드바 오른쪽 좌우 32px 안쪽 1160px. 1440 이상에서는 폭 제한을 풀어 화면에 맞춰 늘어남
-    <main className="flex flex-col items-start gap-8 px-8 pt-12 pb-20">
+    // 반응형은 기수별 프로젝트와 같음: 검색 · 필터 줄은 1440 이상 1:2, 768~1439 1:1, 767 이하 위아래로 나뉨
+    // 좌우 여백은 사이드바 옆 32px(피그마), 767 이하 20px
+    <main className="flex flex-col gap-8 px-5 pt-12 pb-20 md:px-8">
       <PageHeader
-        className="w-full max-w-[1152px] wide:max-w-none"
         breadcrumbs={getBreadcrumbs('프로젝트 목록')}
         title="프로젝트 목록"
         description="등록된 11기의 프로젝트를 확인해요."
       />
-      <div className="flex w-full max-w-[1158px] flex-col gap-8 wide:max-w-none">
-        <div className="flex w-full items-start justify-between gap-4">
+      <div className="flex flex-col gap-8">
+        <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:gap-x-5 wide:grid-cols-3">
           <SearchBar
             value={keyword}
             onValueChange={setKeyword}
             placeholder="프로젝트 명으로 검색하세요"
-            className="w-[456px]"
           />
+          {/* 좁은 화면에서 필터가 넘치면 다음 줄로 (가로 스크롤이면 펼친 목록이 잘림) */}
           <FilterDropdownGroup
             filters={filterDropdowns}
             values={filters}
             onValueChange={handleFilterChange}
+            className="flex-wrap md:justify-end wide:col-span-2"
           />
         </div>
         {isPending ? (
@@ -119,7 +120,7 @@ const ProjectListPage = () => {
         ) : projects.length === 0 ? (
           <ProjectListEmpty />
         ) : (
-          <div className="flex w-full flex-col gap-10">
+          <div className="flex flex-col gap-8">
             <div className={PROJECT_LIST_GRID_CLASS}>
               {projects.map((project) => (
                 <ProjectListCard

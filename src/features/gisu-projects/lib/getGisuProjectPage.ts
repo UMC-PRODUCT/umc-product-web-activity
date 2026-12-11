@@ -12,20 +12,16 @@ export const sortGisuProjects = (projects: GisuProject[]) =>
     (a, b) => toAwardRank(a.award) - toAwardRank(b.award) || b.generation - a.generation,
   );
 
-// 지부를 골랐으면 chapterProjectIds(고른 지부들로 조회한 프로젝트 ID)에 있는 프로젝트만 남김
-// 프로젝트 응답에 지부가 없어서 지부별 조회 결과로 거름
 export const filterGisuProjects = (
   projects: GisuProject[],
   keyword: string,
-  { generation, chapter, award }: GisuProjectFilterValues,
-  chapterProjectIds: ReadonlySet<string> | null,
+  { generation, award }: GisuProjectFilterValues,
 ) => {
   const search = keyword.trim().toLowerCase();
   return projects.filter(
     (project) =>
       (!search || project.name.toLowerCase().includes(search)) &&
       (generation.length === 0 || generation.includes(String(project.generation))) &&
-      (chapter.length === 0 || (chapterProjectIds?.has(project.id) ?? false)) &&
       (award.length === 0 || (project.award !== null && award.includes(project.award))),
   );
 };
@@ -34,7 +30,6 @@ type GetGisuProjectPageParams = {
   projects: GisuProject[];
   keyword: string;
   filters: GisuProjectFilterValues;
-  chapterProjectIds: ReadonlySet<string> | null;
   page: number; // 1부터
   pageSize: number;
 };
@@ -44,13 +39,10 @@ export const getGisuProjectPage = ({
   projects,
   keyword,
   filters,
-  chapterProjectIds,
   page,
   pageSize,
 }: GetGisuProjectPageParams) => {
-  const filtered = sortGisuProjects(
-    filterGisuProjects(projects, keyword, filters, chapterProjectIds),
-  );
+  const filtered = sortGisuProjects(filterGisuProjects(projects, keyword, filters));
   const totalPages = Math.max(Math.ceil(filtered.length / pageSize), 1);
   const currentPage = Math.min(Math.max(page, 1), totalPages);
   const start = (currentPage - 1) * pageSize;

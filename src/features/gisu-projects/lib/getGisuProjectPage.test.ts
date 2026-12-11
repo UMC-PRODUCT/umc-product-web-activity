@@ -47,37 +47,23 @@ describe('filterGisuProjects', () => {
   ];
 
   it('검색어는 대소문자를 가리지 않고 프로젝트 이름에서 찾는다', () => {
-    const result = filterGisuProjects(projects, '  muf ', INITIAL_GISU_PROJECT_FILTERS, null);
+    const result = filterGisuProjects(projects, '  muf ', INITIAL_GISU_PROJECT_FILTERS);
     expect(result.map(({ id }) => id)).toEqual(['a']);
   });
 
-  it('기수 · 지부 · 수상 이력을 모두 만족하는 프로젝트만 남긴다', () => {
-    const result = filterGisuProjects(
-      projects,
-      '',
-      { generation: ['10'], chapter: ['1'], award: ['GRAND', 'MERIT'] },
-      new Set(['a', 'c']),
-    );
+  it('기수 · 수상 이력을 모두 만족하는 프로젝트만 남긴다', () => {
+    const result = filterGisuProjects(projects, '', {
+      generation: ['10'],
+      award: ['GRAND', 'MERIT'],
+    });
     expect(result.map(({ id }) => id)).toEqual(['a']);
-  });
-
-  it('지부를 골랐는데 지부별 프로젝트를 아직 모르면 아무것도 남기지 않는다', () => {
-    const result = filterGisuProjects(
-      projects,
-      '',
-      { ...INITIAL_GISU_PROJECT_FILTERS, chapter: ['1'] },
-      null,
-    );
-    expect(result).toEqual([]);
   });
 
   it('수상 정보가 없는 프로젝트는 수상 이력을 고르면 빠진다', () => {
-    const result = filterGisuProjects(
-      projects,
-      '',
-      { ...INITIAL_GISU_PROJECT_FILTERS, award: ['GRAND'] },
-      null,
-    );
+    const result = filterGisuProjects(projects, '', {
+      ...INITIAL_GISU_PROJECT_FILTERS,
+      award: ['GRAND'],
+    });
     expect(result.map(({ id }) => id)).toEqual(['a']);
   });
 });
@@ -88,7 +74,6 @@ describe('getGisuProjectPage', () => {
     projects,
     keyword: '',
     filters: INITIAL_GISU_PROJECT_FILTERS,
-    chapterProjectIds: null,
   };
 
   it('한 페이지 개수만큼 자르고 전체 페이지 수를 계산한다', () => {
