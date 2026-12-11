@@ -12,6 +12,8 @@ import { toAnswerDrafts } from '../model/toAnswerDrafts';
 // 입력을 멈추고 이만큼 지나면 자동 저장
 const AUTO_SAVE_DELAY = 1_000;
 
+let lastSave: Promise<void> = Promise.resolve();
+
 type ApplyDraftTarget = {
   gisuId: number | null;
   projectId: number;
@@ -21,13 +23,19 @@ type ApplyDraftTarget = {
 // 지원서 자동 임시저장
 // - 이 프로젝트 · 지원 차수의 임시저장(DRAFT) 지원서가 있으면 그 답변을 initialDrafts로 돌려줌 (지난 차수의 초안은 차수가 달라 불러오지 않음)
 // - schedule로 답변을 넘기면 입력이 멈춘 뒤 저장하고, 화면을 벗어나면(언마운트) 남은 답변을 바로 저장함
-// - 저장할 초안이 없으면 처음 저장할 때 같은 차수의 다른 프로젝트 초안을 지우고 새로 만듦 (마지막에 쓴 프로젝트 하나만 남음)
+// - 저장할 초안이 없으면 처음 저장할 때 새로 만듦 (프로젝트마다 초안이 따로 남음)
 // - 자동 저장 실패는 화면에 알리지 않음 (제출할 때 답변을 다시 보냄)
 export const useApplyDraft = ({ gisuId, projectId, matchingRoundId }: ApplyDraftTarget) => {
   // 다른 화면에서 받아 둔 목록 · 답변이 남아 있을 수 있어 열 때마다 서버에서 새로 불러옴
   const drafts = useQuery({
     queryKey: applicationKeys.drafts(gisuId),
-    queryFn: gisuId === null ? skipToken : () => getMyApplications({ gisuId, status: 'DRAFT' }),
+    queryFn:
+      gisuId === null
+        ? skipToken
+        : async () => {
+            await lastSave;
+            return getMyApplications({ gisuId, status: 'DRAFT' });
+          },
     staleTime: 0,
   });
   const draftId =
@@ -78,6 +86,7 @@ export const useApplyDraft = ({ gisuId, projectId, matchingRoundId }: ApplyDraft
     if (answers !== null) {
       pendingRef.current = null;
       queueRef.current = queueRef.current.then(() => save(answers)).catch(() => {});
+      lastSave = queueRef.current;
     }
     return queueRef.current;
   }, [save]);

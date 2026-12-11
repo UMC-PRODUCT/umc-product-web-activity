@@ -13,7 +13,7 @@ type SubmitParams = {
 };
 
 // 지원서 제출: 쓸 초안 준비 → 답변 저장 → 최종 제출을 차례로 보냄
-// (이 프로젝트의 초안이 있으면 이어 쓰고, 없으면 같은 차수의 다른 프로젝트 초안을 지우고 새로 만듦)
+// (이 프로젝트의 초안이 있으면 이어 쓰고, 없으면 새로 만듦)
 export const useSubmitApplication = () => {
   const queryClient = useQueryClient();
 
