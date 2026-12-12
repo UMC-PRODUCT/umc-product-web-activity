@@ -17,6 +17,7 @@ import { getMatchingStepFromRounds, useMatchingRounds } from '@/features/matchin
 import { type ManagedProject, ProjectManagementCard } from '@/features/project-management';
 import { deleteProject } from '@/features/project-management/api/deleteProject';
 import { managedProjectsQueryOptions } from '@/features/project-management/api/managedProjectsQuery';
+import { trackEvent } from '@/shared/lib/analytics';
 import { cn } from '@/shared/lib/cn';
 import { useAppToast } from '@/widgets/toast';
 
@@ -172,6 +173,22 @@ const ProjectsPage = ({ initialChapterId, onChapterChange }: ProjectsPageProps) 
   const projects = data?.projects ?? [];
   const totalPages = data?.totalPages ?? 1;
 
+  const myProjectStatus = isPmChallenger ? projects[0]?.status : undefined;
+  const statusViewTracked = useRef(false);
+  useEffect(() => {
+    if (statusViewTracked.current) return;
+    if (myProjectStatus !== 'PENDING' && myProjectStatus !== 'APPROVED') return;
+    statusViewTracked.current = true;
+    trackEvent('project_status_view', {
+      status: myProjectStatus === 'PENDING' ? 'pending' : 'approved',
+    });
+  }, [myProjectStatus]);
+
+  const openProjectCard = (project: ManagedProject) => {
+    if (!isPmChallenger && project.status === 'PENDING') trackEvent('project_review_open');
+    setSelectedProject(project);
+  };
+
   const { mutate: deleteMutate } = useMutation({
     mutationFn: (projectId: string) => deleteProject(projectId),
     onSuccess: () => {
@@ -223,6 +240,7 @@ const ProjectsPage = ({ initialChapterId, onChapterChange }: ProjectsPageProps) 
               value={String(selectedChapterId ?? allChapters[0]?.id ?? '')}
               onValueChange={(v) => {
                 if (isChapterLeader && Number(v) !== ownChapterId) {
+                  trackEvent('permission_blocked', { screen: 'project_management' });
                   toast.show('소속 지부의 프로젝트만 볼 수 있어요', { color: 'error' });
                   return;
                 }
@@ -315,20 +333,21 @@ const ProjectsPage = ({ initialChapterId, onChapterChange }: ProjectsPageProps) 
                               role={role}
                               isBeforeStart={isBeforeStart}
                               isApplicationPeriod={isApplicationPeriod}
-                              onCardClick={() => setSelectedProject(project)}
+                              onCardClick={() => openProjectCard(project)}
                               onViewApplications={() =>
                                 navigate({
                                   to: '/demo-day/team-matching/applications',
                                   search: { chapterId: chapterId ?? undefined },
                                 })
                               }
-                              onManageApproval={() =>
-                                navigate({
+                              onManageApproval={() => {
+                                if (project.status === 'PENDING') trackEvent('project_review_open');
+                                void navigate({
                                   to: '/demo-day/project-settings/projects/$projectId',
                                   params: { projectId: project.projectId },
                                   search: { status: project.status },
-                                })
-                              }
+                                });
+                              }}
                               onDelete={() => setDeleteTarget(project)}
                             />
                           </li>
@@ -347,20 +366,21 @@ const ProjectsPage = ({ initialChapterId, onChapterChange }: ProjectsPageProps) 
                               role={role}
                               isBeforeStart={isBeforeStart}
                               isApplicationPeriod={isApplicationPeriod}
-                              onCardClick={() => setSelectedProject(project)}
+                              onCardClick={() => openProjectCard(project)}
                               onViewApplications={() =>
                                 navigate({
                                   to: '/demo-day/team-matching/applications',
                                   search: { chapterId: chapterId ?? undefined },
                                 })
                               }
-                              onManageApproval={() =>
-                                navigate({
+                              onManageApproval={() => {
+                                if (project.status === 'PENDING') trackEvent('project_review_open');
+                                void navigate({
                                   to: '/demo-day/project-settings/projects/$projectId',
                                   params: { projectId: project.projectId },
                                   search: { status: project.status },
-                                })
-                              }
+                                });
+                              }}
                               onDelete={() => setDeleteTarget(project)}
                             />
                           </li>

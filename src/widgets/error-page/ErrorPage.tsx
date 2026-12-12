@@ -1,8 +1,9 @@
 import { useNavigate, useRouter } from '@tanstack/react-router';
 import { Button, ErrorPageContainer } from '@umc-product/react';
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect } from 'react';
 
 import { HOME_PATH } from '@/shared/config/teamMatchingMenu';
+import { trackEvent } from '@/shared/lib/analytics';
 
 const BACKGROUND = [
   'linear-gradient(-63.18deg, rgba(34, 144, 132, 0.03) 10.77%, rgba(255, 255, 255, 0.1) 29.55%)',
@@ -12,13 +13,18 @@ const BACKGROUND = [
 ].join(', ');
 
 type ErrorPageProps = {
+  screen: string;
   title: ReactNode;
   body: ReactNode;
 };
 
-const ErrorPage = ({ title, body }: ErrorPageProps) => {
+const ErrorPage = ({ screen, title, body }: ErrorPageProps) => {
   const router = useRouter();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    trackEvent('error_shown', { screen });
+  }, [screen]);
 
   return (
     <main
@@ -50,6 +56,7 @@ const ErrorPage = ({ title, body }: ErrorPageProps) => {
 
 export const NotFoundPage = () => (
   <ErrorPage
+    screen="not_found"
     title="페이지를 찾을 수 없어요"
     body={
       <>
@@ -63,6 +70,7 @@ export const NotFoundPage = () => (
 
 export const ServerErrorPage = () => (
   <ErrorPage
+    screen="server_error"
     title="일시적인 오류가 발생했어요"
     body={
       <>

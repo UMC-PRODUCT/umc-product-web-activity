@@ -2,6 +2,7 @@ export { useMatchingRounds } from './hooks/useMatchingRounds';
 export { useSaveMatchingSchedule } from './hooks/useSaveMatchingSchedule';
 export { calculateSchedule, isScheduleLocked } from './model/calculateSchedule';
 export { findApplyRoundId } from './model/findApplyRoundId';
+export { type AnalyticsPeriod, getAnalyticsPeriod } from './model/getAnalyticsPeriod';
 export { getCurrentMatchingStep, type MatchingStep } from './model/getCurrentMatchingStep';
 export { getDecisionOpenRoundIds } from './model/getDecisionOpenRoundIds';
 export { getMatchingStepFromRounds } from './model/getMatchingStepFromRounds';

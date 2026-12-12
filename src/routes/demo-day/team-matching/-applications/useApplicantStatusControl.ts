@@ -7,7 +7,9 @@ import {
   useUpdateApplicantStatus,
 } from '@/features/application-list';
 import { getDecisionOpenRoundIds, useMatchingRounds } from '@/features/matching-schedule';
+import { ApiError } from '@/shared/api/client';
 import { toId } from '@/shared/api/toId';
+import { trackEvent } from '@/shared/lib/analytics';
 
 import { useOneLineToast } from '../-shared/useOneLineToast';
 
@@ -39,8 +41,10 @@ export const useApplicantStatusControl = (chapterId: number | null, projectIds: 
     applicant.matchingRoundId !== null &&
     closedRoundIds.has(applicant.matchingRoundId);
 
-  const showDecisionClosedToast = () =>
+  const showDecisionClosedToast = () => {
+    trackEvent('judge_blocked', { reason: 'not_matching_period' });
     toast.show('매칭 기간이 종료되어 결과를 변경할 수 없어요', { color: 'error' });
+  };
 
   const changeStatus =
     (projectId: number) =>
@@ -49,7 +53,15 @@ export const useApplicantStatusControl = (chapterId: number | null, projectIds: 
       updateStatus.mutate(
         { projectId, applicationId, status },
         // 서버가 거절하면(결정 기간이 지났거나 같은 차수에 다른 활성 지원서 등) 사유를 보여 줌
-        { onError: (error) => toast.show(error.message, { color: 'error' }) },
+        {
+          onError: (error) => {
+            const isQuota =
+              (error instanceof ApiError && error.code.includes('QUOTA')) ||
+              error.message.includes('TO');
+            trackEvent('judge_blocked', { reason: isQuota ? 'quota_exceeded' : 'other' });
+            toast.show(error.message, { color: 'error' });
+          },
+        },
       );
     };
 

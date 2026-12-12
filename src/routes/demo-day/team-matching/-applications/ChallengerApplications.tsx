@@ -1,5 +1,5 @@
 import { PageHeader } from '@umc-product/react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useSessionStore } from '@/entities/session';
 import {
@@ -16,6 +16,7 @@ import {
   useMatchingRounds,
 } from '@/features/matching-schedule';
 import { useApplicationFeedbackTrigger } from '@/features/user-feedback';
+import { trackEvent } from '@/shared/lib/analytics';
 
 import { getBreadcrumbs } from '../-shared/constants';
 import { useOneLineToast } from '../-shared/useOneLineToast';
@@ -36,6 +37,23 @@ const ChallengerApplications = () => {
     ? toAppliedRoundGroups(applications.data, getOpenRoundIds(rounds.data ?? [], now))
     : [];
 
+  const results = groups.flatMap(({ projects }) => projects.map(({ result }) => result));
+  const resultState = !applications.isSuccess
+    ? null
+    : results.includes('PASSED')
+      ? 'passed'
+      : results.includes('FAILED')
+        ? 'failed'
+        : results.length > 0
+          ? 'waiting'
+          : 'none';
+  const viewTracked = useRef(false);
+  useEffect(() => {
+    if (viewTracked.current || resultState === null) return;
+    viewTracked.current = true;
+    trackEvent('my_application_view', { result_state: resultState });
+  }, [resultState]);
+
   // 1차 매칭 기간 이후(매칭 기간이거나 2차 이상의 지원 기간)면 팀원 구성에서 파트별 매칭 진행 안내를 보여줌
   const step = rounds.data ? getMatchingStepFromRounds(rounds.data, now) : null;
   const hasMatchingStarted =
@@ -50,6 +68,7 @@ const ChallengerApplications = () => {
       { projectId, applicationId },
       {
         onSuccess: () => {
+          trackEvent('apply_cancel');
           setSelectedProject(null);
           feedback.afterProjectModalClosed();
           toast.show('프로젝트 지원이 취소되었어요.', { color: 'error' });

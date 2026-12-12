@@ -7,6 +7,7 @@ import {
   type PartTagPart,
   Tooltip,
 } from '@umc-product/react';
+import { useEffect } from 'react';
 
 import {
   type Applicant,
@@ -16,6 +17,7 @@ import {
   type ProjectApplicationRow,
 } from '@/features/application-list';
 import { useApplicationDetail, useProjectDetail } from '@/features/applications';
+import { trackEvent } from '@/shared/lib/analytics';
 import UpmsPanel from '@/shared/ui/UpmsPanel';
 import { ApplicationForm } from '@/widgets/application';
 
@@ -69,6 +71,10 @@ const ApplicantApplicationModal = ({
     applicant && { projectId: project.projectId, applicationId: applicant.applicationId },
   );
   const { data: projectDetail } = useProjectDetail(applicant && project.projectId);
+  const openedApplicantId = applicant?.applicantId ?? null;
+  useEffect(() => {
+    if (openedApplicantId !== null) trackEvent('application_open');
+  }, [openedApplicantId]);
 
   const statusButtons = applicant && (
     <OptionButtonGroup

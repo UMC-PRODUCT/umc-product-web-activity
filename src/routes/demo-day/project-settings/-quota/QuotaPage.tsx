@@ -27,6 +27,7 @@ import {
   type SavePartQuotasRequest,
 } from '@/features/project-quota/api/savePartQuotas';
 import { ApiError } from '@/shared/api/client';
+import { trackEvent } from '@/shared/lib/analytics';
 import { formatSchoolName } from '@/shared/lib/formatSchoolName';
 import SelectDropdown from '@/widgets/filterDropdownGroup/SelectDropdown';
 import { useAppToast } from '@/widgets/toast';
@@ -112,6 +113,7 @@ const QuotaPage = ({ initialChapterId, onChapterChange }: QuotaPageProps) => {
     mutationFn: ({ skipToast: _, ...body }: SavePartQuotasRequest & { skipToast?: boolean }) =>
       savePartQuotas(body),
     onSuccess: (_, { skipToast }) => {
+      trackEvent('to_assign_save', { path: 'table' });
       setSaved(draft);
       setEditingCell(null);
       if (!skipToast) showToast('저장되었어요');
@@ -125,6 +127,7 @@ const QuotaPage = ({ initialChapterId, onChapterChange }: QuotaPageProps) => {
     },
     onError: (error) => {
       const code = error instanceof ApiError ? error.code : null;
+      trackEvent('to_table_error', { reason: code ?? 'unknown' });
       if (code === 'PROJECT-0257') {
         showToast('파트 인원보다 TO가 많아요. 초과한 파트의 TO를 줄여 주세요.', { color: 'error' });
       } else if (code === 'PROJECT-0252') {
@@ -184,6 +187,7 @@ const QuotaPage = ({ initialChapterId, onChapterChange }: QuotaPageProps) => {
 
     const isPartOver = columns.some((col) => partTotal(col.part!) > partQuota(col.part!));
     if (isPartOver) {
+      trackEvent('to_table_error', { reason: 'part_over' });
       showToast('파트 인원보다 TO가 많아요. 초과한 파트의 TO를 줄여 주세요.', { color: 'error' });
       return;
     }

@@ -7,6 +7,7 @@ import {
 } from '@tanstack/react-router';
 import { TanStackRouterDevtools } from '@tanstack/react-router-devtools';
 import { LinkProvider } from '@umc-product/react';
+import { useEffect, useRef } from 'react';
 
 import { MOCK_CHAPTERS } from '@/entities/chapter';
 import {
@@ -14,6 +15,7 @@ import {
   myInfoQueryOptions,
   type ServerSession,
   type Session,
+  toAnalyticsUser,
   toSession,
   useSessionStore,
 } from '@/entities/session';
@@ -21,7 +23,14 @@ import { clearAuthTokens, getAccessToken, getRefreshToken } from '@/shared/api/a
 import { ApiError } from '@/shared/api/client';
 import { toId } from '@/shared/api/toId';
 import { getSsoClient } from '@/shared/auth/sso-client';
+import { getPageTitle } from '@/shared/config/pageTitles';
 import { HOME_PATH } from '@/shared/config/teamMatchingMenu';
+import {
+  type AnalyticsUser,
+  setAnalyticsUser,
+  trackEvent,
+  trackPageView,
+} from '@/shared/lib/analytics';
 import { RouterLink } from '@/shared/ui/RouterLink';
 import { PcRecommendDialog } from '@/widgets/dialog';
 import { Footer } from '@/widgets/footer';
@@ -58,6 +67,15 @@ const isSameSession = (left: Session, right: Session) =>
   left.memberId === right.memberId &&
   left.gisuId === right.gisuId;
 
+let analyticsUserKey: string | undefined;
+
+const commitAnalyticsUser = (user: AnalyticsUser | null) => {
+  const key = user ? JSON.stringify(user) : '';
+  if (key === analyticsUserKey) return;
+  analyticsUserKey = key;
+  setAnalyticsUser(user);
+};
+
 const toMatchingChapterSession = async (
   queryClient: QueryClient,
   session: ServerSession,
@@ -80,6 +98,47 @@ const RootComponent = () => {
   const normalizedPathname = normalizePath(pathname);
   // 로그인 · 콜백 · 가이드는 앱 셸(Header) 없이 화면만 보여 깜빡임을 줄인다
   const hideChrome = CHROME_HIDDEN_PATHS.includes(normalizedPathname);
+  const resolvedPathname = useRouterState({
+    select: (state) => state.resolvedLocation?.pathname ?? null,
+  });
+  const routePath = useRouterState({
+    select: (state) => state.matches[state.matches.length - 1]?.fullPath ?? '',
+  });
+  const pageTitle = getPageTitle(routePath);
+
+  useEffect(() => {
+    document.title = pageTitle;
+  }, [pageTitle]);
+
+  const screenRef = useRef(routePath);
+  useEffect(() => {
+    screenRef.current = routePath;
+  }, [routePath]);
+
+  useEffect(() => {
+    const seen = new WeakSet<Element>();
+    const report = (element: Element) => {
+      if (seen.has(element)) return;
+      seen.add(element);
+      trackEvent('error_shown', { screen: normalizePath(screenRef.current) || 'unknown' });
+    };
+    const observer = new MutationObserver((mutations) => {
+      for (const { addedNodes } of mutations) {
+        addedNodes.forEach((node) => {
+          if (!(node instanceof Element)) return;
+          if (node.matches('[role="alert"]')) report(node);
+          node.querySelectorAll('[role="alert"]').forEach(report);
+        });
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (resolvedPathname === null) return;
+    trackPageView(normalizePath(resolvedPathname), document.title);
+  }, [resolvedPathname]);
 
   return (
     <LinkProvider component={RouterLink}>
@@ -139,11 +198,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           clearAuthTokens();
           if (!isGuestPath) throw toLogin();
           commitSession(GUEST_SESSION);
+          commitAnalyticsUser(null);
           return;
         }
       } else {
         if (!isGuestPath) throw toLogin();
         commitSession(GUEST_SESSION);
+        commitAnalyticsUser(null);
         return;
       }
     }
@@ -163,6 +224,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       });
     if (!myInfo) {
       commitSession(GUEST_SESSION);
+      commitAnalyticsUser(null);
       return;
     }
 
@@ -175,6 +237,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       // TODO: mock 지부를 쓰는 화면이 서버 지부로 바뀌면 제거. 지금은 이름으로 mock 지부를 찾음
       chapterId: MOCK_CHAPTERS.find(({ name }) => name === chapterName)?.id ?? null,
     });
+    commitAnalyticsUser(
+      serverSession.memberId === null
+        ? null
+        : toAnalyticsUser(myInfo, {
+            role: serverSession.role,
+            memberId: serverSession.memberId,
+            chapterName,
+          }),
+    );
   },
   component: RootComponent,
 });

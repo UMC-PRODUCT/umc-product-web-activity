@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { LoginForm } from '@/features/auth';
 import { getSsoClient } from '@/shared/auth/sso-client';
 import { HOME_PATH } from '@/shared/config/teamMatchingMenu';
+import { trackEvent } from '@/shared/lib/analytics';
 import AuthBusyScreen from '@/shared/ui/AuthBusyScreen';
 
 type LoginSearch = {
@@ -18,6 +19,10 @@ const LoginPage = () => {
   const { error, redirect: redirectTo } = Route.useSearch();
   const returnTo = redirectTo ?? HOME_PATH;
   const [phase, setPhase] = useState<'checking' | 'form' | 'error'>('checking');
+
+  useEffect(() => {
+    if (error) trackEvent('login_failed', { reason: `redirect:${error.slice(0, 80)}` });
+  }, [error]);
 
   useEffect(() => {
     const client = getSsoClient();
@@ -38,7 +43,9 @@ const LoginPage = () => {
         }
         setPhase('form');
       } catch {
-        if (!cancelled) setPhase('error');
+        if (cancelled) return;
+        trackEvent('login_failed', { reason: 'session_check' });
+        setPhase('error');
       }
     })();
 

@@ -28,6 +28,7 @@ import {
 import { useProjectDetail } from '@/features/applications';
 import { BLOCKED_CHAPTER_MESSAGE, ServerChapterSelect } from '@/features/chapter-select';
 import { toSchoolMatchedCounts, useChapterMatchingStatistics } from '@/features/matching-status';
+import { trackEvent } from '@/shared/lib/analytics';
 import { useDebouncedValue } from '@/shared/lib/useDebouncedValue';
 import { FilterDropdownGroup } from '@/widgets/filterDropdownGroup';
 import { SearchBar } from '@/widgets/searchBar';
@@ -212,7 +213,10 @@ const AdminApplications = ({
             value={chapterId}
             onValueChange={handleChapterChange}
             selectableChapterId={ownChapterOnly ? ownChapterId : undefined}
-            onBlockedSelect={() => toast.show(BLOCKED_CHAPTER_MESSAGE, { color: 'error' })}
+            onBlockedSelect={() => {
+              trackEvent('permission_blocked', { screen: 'applications' });
+              toast.show(BLOCKED_CHAPTER_MESSAGE, { color: 'error' });
+            }}
           />
 
           <div className="flex w-full flex-col gap-16">

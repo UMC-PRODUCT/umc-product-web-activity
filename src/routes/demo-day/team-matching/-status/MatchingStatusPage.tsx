@@ -1,5 +1,5 @@
 import { PageHeader, SectionHeader } from '@umc-product/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { useChapters } from '@/entities/chapter';
 import { useSessionStore } from '@/entities/session';
@@ -20,6 +20,7 @@ import {
   useMatchingOverview,
   useMatchingPermissions,
 } from '@/features/matching-status';
+import { trackEvent } from '@/shared/lib/analytics';
 
 import { getBreadcrumbs } from '../-shared/constants';
 import UpdatedAtCaption from '../-shared/UpdatedAtCaption';
@@ -70,6 +71,11 @@ const MatchingStatusPage = () => {
   } | null>(null);
   const [applicationTarget, setApplicationTarget] = useState<MatchedApplicationTarget | null>(null);
   const toast = useOneLineToast();
+
+  useEffect(() => {
+    trackEvent('matching_status_view', { tab: 'overview' });
+  }, []);
+
   const chapterName = chapters.find(({ id }) => id === chapterId)?.name ?? '';
 
   // 권한을 확인하지 못한 경우(요청 실패 · 불러오는 중)와 권한이 없는 경우를 구분해서 알려 줌
@@ -88,15 +94,18 @@ const MatchingStatusPage = () => {
     }
     const permission = permissions.data.get(project.projectId);
     if (permission?.canAssign) {
+      trackEvent('manual_assign_modal_open');
       setAssignTarget({ project, part });
       return;
     }
+    trackEvent('permission_blocked', { screen: 'matching_status' });
     toast.show(permission?.assignDeniedReason ?? '이 프로젝트에는 팀원을 배정할 수 없어요.', {
       color: 'error',
     });
   };
 
   const handleReleased = () => {
+    trackEvent('match_cancel');
     setApplicationTarget(null);
     toast.show('매칭이 해제됐어요.', { color: 'error' });
   };

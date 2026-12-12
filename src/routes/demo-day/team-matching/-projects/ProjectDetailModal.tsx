@@ -3,7 +3,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { UsersPictogram } from '@umc-product/icons';
 import { Button, Dimmed } from '@umc-product/react';
 import { Dialog } from 'radix-ui';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { ProjectRecruitmentSummary } from '@/features/applications';
 import {
@@ -17,18 +17,41 @@ import {
 import { RecruitmentFormPreviewSheet } from '@/features/project-register';
 import { getApplicationForm } from '@/features/project-register/api/applicationForm';
 import { withFixedCommonQuestions } from '@/features/project-register/model/fixedQuestions';
+import { type ApplyBlockReason, trackEvent } from '@/shared/lib/analytics';
 import { ProjectCard } from '@/widgets/card';
 
 type ProjectDetailModalProps = {
   project: Project | null; // null이면 닫힘
   period: ProjectPeriod;
   actions: ProjectActions | null;
+  blockReason?: ApplyBlockReason;
   onClose: () => void;
 };
 
 // 프로젝트 목록에서 카드를 누르면 뜨는 상세 모달. 하단 버튼은 권한 · 기간에 따라 달라짐
-const ProjectDetailModal = ({ project, period, actions, onClose }: ProjectDetailModalProps) => {
+const ProjectDetailModal = ({
+  project,
+  period,
+  actions,
+  blockReason,
+  onClose,
+}: ProjectDetailModalProps) => {
   const [teamPanelOpen, setTeamPanelOpen] = useState(false);
+  const trackedProjectId = useRef<string | null>(null);
+  const openedProjectId = project && actions ? project.projectId : null;
+
+  useEffect(() => {
+    if (openedProjectId === null) {
+      trackedProjectId.current = null;
+      return;
+    }
+    if (trackedProjectId.current === openedProjectId) return;
+    trackedProjectId.current = openedProjectId;
+    trackEvent('project_card_open', {
+      can_apply: blockReason === undefined && actions?.primary?.kind === 'APPLY',
+      ...(blockReason && { block_reason: blockReason }),
+    });
+  }, [openedProjectId, blockReason, actions]);
   const [recruitmentFormOpen, setRecruitmentFormOpen] = useState(false);
   const navigate = useNavigate();
 
@@ -56,6 +79,7 @@ const ProjectDetailModal = ({ project, period, actions, onClose }: ProjectDetail
       return;
     }
     if (actions?.primary?.kind === 'RECRUIT_QUESTIONS') {
+      trackEvent('questions_view_click');
       setRecruitmentFormOpen(true);
       return;
     }
@@ -65,6 +89,7 @@ const ProjectDetailModal = ({ project, period, actions, onClose }: ProjectDetail
       return;
     }
     if (actions?.primary?.kind === 'APPLY' && project) {
+      trackEvent('apply_click');
       // 지원서 시트로 이동. 상세 카드는 선택된 채로 숨겨져 있다가 시트를 닫으면 다시 보임
       navigate({
         to: '/demo-day/team-matching/projects/$projectId/apply',
@@ -103,7 +128,10 @@ const ProjectDetailModal = ({ project, period, actions, onClose }: ProjectDetail
                       size="md"
                       icon={<UsersPictogram size={30} color="var(--color-icon-subtle)" />}
                       aria-label="팀원 구성 보기"
-                      onClick={() => setTeamPanelOpen(true)}
+                      onClick={() => {
+                        trackEvent('matched_members_click');
+                        setTeamPanelOpen(true);
+                      }}
                     />
                   )}
                   <Button
@@ -111,19 +139,33 @@ const ProjectDetailModal = ({ project, period, actions, onClose }: ProjectDetail
                     size="md"
                     className="flex-1"
                     disabled={project.planUrl === null}
-                    onClick={() => window.open(project.planUrl ?? '', '_blank', 'noopener')}
+                    onClick={() => {
+                      trackEvent('plan_link_click');
+                      window.open(project.planUrl ?? '', '_blank', 'noopener');
+                    }}
                   >
                     기획보기
                   </Button>
                   {actions.primary && (
-                    <Button
-                      size="md"
-                      className="flex-1"
-                      disabled={actions.primary.disabled}
-                      onClick={handlePrimaryClick}
+                    <span
+                      className="flex flex-1"
+                      onPointerUp={() => {
+                        if (actions.primary?.kind === 'APPLY' && actions.primary.disabled) {
+                          trackEvent('apply_disabled_click', {
+                            block_reason: blockReason ?? 'not_apply_period',
+                          });
+                        }
+                      }}
                     >
-                      {actions.primary.label}
-                    </Button>
+                      <Button
+                        size="md"
+                        className="flex-1"
+                        disabled={actions.primary.disabled}
+                        onClick={handlePrimaryClick}
+                      >
+                        {actions.primary.label}
+                      </Button>
+                    </span>
                   )}
                 </>
               }

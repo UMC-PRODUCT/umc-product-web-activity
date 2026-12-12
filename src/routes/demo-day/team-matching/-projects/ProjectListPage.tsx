@@ -19,11 +19,13 @@ import {
   useProjectViewer,
   useProjectWithDetail,
 } from '@/features/project-list';
+import { trackEvent } from '@/shared/lib/analytics';
 import { formatSchoolName } from '@/shared/lib/formatSchoolName';
 import { FilterDropdownGroup } from '@/widgets/filterDropdownGroup';
 import { SearchBar } from '@/widgets/searchBar';
 
 import { getBreadcrumbs } from '../-shared/constants';
+import { getApplyBlockReason } from './getApplyBlockReason';
 import ProjectDetailModal from './ProjectDetailModal';
 import { useProjectPeriod } from './useProjectPeriod';
 
@@ -86,7 +88,20 @@ const ProjectListPage = () => {
   const matchRoute = useMatchRoute();
   const isApplying = !!matchRoute({ to: '/demo-day/team-matching/projects/$projectId/apply' });
 
+  const selectedActions =
+    selectedProject &&
+    getProjectActions({
+      role: session.role,
+      // 프로젝트 지부는 서버 지부 ID(문자열)라 사용자 소속도 서버 지부로 비교
+      chapterId: session.serverChapterId === null ? null : String(session.serverChapterId),
+      view,
+      project: selectedProject,
+      period,
+      viewer,
+    });
+
   const handleFilterChange = (key: ProjectFilterKey, value: string[]) => {
+    if (value.length > 0) trackEvent('list_filter_use', { filter_type: key });
     setFilters((prev) => ({ ...prev, [key]: value }));
     setPage(1);
   };
@@ -143,18 +158,8 @@ const ProjectListPage = () => {
       <ProjectDetailModal
         project={isApplying ? null : selectedProject}
         period={period}
-        actions={
-          selectedProject &&
-          getProjectActions({
-            role: session.role,
-            // 프로젝트 지부는 서버 지부 ID(문자열)라 사용자 소속도 서버 지부로 비교
-            chapterId: session.serverChapterId === null ? null : String(session.serverChapterId),
-            view,
-            project: selectedProject,
-            period,
-            viewer,
-          })
-        }
+        actions={selectedActions}
+        blockReason={selectedActions ? getApplyBlockReason(selectedActions, viewer) : undefined}
         onClose={() => setSelectedProjectId(null)}
       />
       {/* 지원하기 라우트(projects/$projectId/apply)의 지원서 시트가 목록 위에 뜸 */}

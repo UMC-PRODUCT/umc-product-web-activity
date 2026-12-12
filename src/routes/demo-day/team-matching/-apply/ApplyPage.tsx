@@ -11,13 +11,14 @@ import {
   ImageThumbnail,
 } from '@umc-product/react';
 import { Dialog } from 'radix-ui';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useApplicationsView, useSessionStore } from '@/entities/session';
 import {
   type AnswerDrafts,
   type ApplyFormSection,
   EMPTY_ANSWER,
+  findMissingQuestionIndex,
   getCommonSections,
   getPartSections,
   getSortedQuestions,
@@ -33,6 +34,7 @@ import { findApplyRoundId, useMatchingRounds } from '@/features/matching-schedul
 import { useProjectById, useProjectViewer } from '@/features/project-list';
 import { getApplicationForm } from '@/features/project-register/api/applicationForm';
 import { useApplicationFeedbackTrigger } from '@/features/user-feedback';
+import { trackEvent } from '@/shared/lib/analytics';
 
 import { useProjectPeriod } from '../-projects/useProjectPeriod';
 import ApplyQuestionField from './ApplyQuestionField';
@@ -91,6 +93,20 @@ const ApplyPage = ({ projectId }: ApplyPageProps) => {
     if (initialDrafts) setDrafts((prev) => ({ ...initialDrafts, ...prev }));
   }
 
+  const formStartTracked = useRef(false);
+  const questionCount = applicationForm
+    ? [...commonSections, ...partSections].reduce(
+        (count, { questions }) => count + questions.length,
+        0,
+      )
+    : null;
+  const isResume = applyDraft.initialDrafts !== null;
+  useEffect(() => {
+    if (formStartTracked.current || !isDraftApplied || questionCount === null) return;
+    formStartTracked.current = true;
+    trackEvent('apply_form_start', { question_count: questionCount, is_resume: isResume });
+  }, [isDraftApplied, questionCount, isResume]);
+
   // 답변이 바뀌면 자동 임시저장 (초안을 다 불러오기 전에 저장하면 저장된 답변을 덮어써서 기다림)
   const { schedule } = applyDraft;
   const savedFormSections = applicationForm?.sections;
@@ -143,7 +159,12 @@ const ApplyPage = ({ projectId }: ApplyPageProps) => {
         matchingRoundId,
         answers: toAnswerItems([...commonSections, ...partSections], drafts),
       },
-      { onSuccess: () => setSubmitted(true) },
+      {
+        onSuccess: () => {
+          trackEvent('apply_submit');
+          setSubmitted(true);
+        },
+      },
     );
   };
 
@@ -216,15 +237,28 @@ const ApplyPage = ({ projectId }: ApplyPageProps) => {
                   </Button>
                 )}
                 {/* 피그마: 다음 80×48(md, 오른쪽 끝) / 돌아가기 · 지원하기 140×56(lg, 가운데) */}
-                <Button
-                  size={step === 'PART' ? 'lg' : 'md'}
-                  className={step === 'PART' ? 'w-[140px]' : 'ml-auto'}
-                  disabled={!isStepComplete || (isLastStep && matchingRoundId === null)}
-                  isLoading={submit.isPending}
-                  onClick={isLastStep ? handleSubmit : () => setStep('PART')}
+                <span
+                  className={step === 'PART' ? 'flex' : 'ml-auto flex'}
+                  onPointerUp={() => {
+                    const questionIndex = findMissingQuestionIndex(sections, drafts);
+                    if (questionIndex !== null) {
+                      trackEvent('apply_form_error', {
+                        question_index: questionIndex,
+                        reason: 'required',
+                      });
+                    }
+                  }}
                 >
-                  {isLastStep ? '지원하기' : '다음'}
-                </Button>
+                  <Button
+                    size={step === 'PART' ? 'lg' : 'md'}
+                    className={step === 'PART' ? 'w-[140px]' : undefined}
+                    disabled={!isStepComplete || (isLastStep && matchingRoundId === null)}
+                    isLoading={submit.isPending}
+                    onClick={isLastStep ? handleSubmit : () => setStep('PART')}
+                  >
+                    {isLastStep ? '지원하기' : '다음'}
+                  </Button>
+                </span>
               </div>
             }
           >
@@ -306,9 +340,15 @@ const ApplyPage = ({ projectId }: ApplyPageProps) => {
           title="지원서 작성을 그만할까요?"
           description="작성한 내용은 자동 저장되며, 다음 차수가 시작되면 사라져요"
           cancelLabel="이어서 작성"
-          onCancel={() => setLeaveConfirmOpen(false)}
+          onCancel={() => {
+            trackEvent('apply_exit_popup', { choice: 'continue' });
+            setLeaveConfirmOpen(false);
+          }}
           confirmLabel="나가기"
-          onConfirm={goToProjects}
+          onConfirm={() => {
+            trackEvent('apply_exit_popup', { choice: 'leave' });
+            goToProjects();
+          }}
         />
       </Dialog.Portal>
     </Dialog.Root>
