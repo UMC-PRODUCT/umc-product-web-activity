@@ -1,8 +1,10 @@
 import { createFileRoute, Outlet, useMatchRoute } from '@tanstack/react-router';
 
 import { ApplicationFeedbackModal } from '@/features/user-feedback';
+import { ViewSwitchBannerGate } from '@/features/view-switch-banner';
 import { Sidebar } from '@/widgets/sidebar';
 
+import AnalyticsPeriodSync from './-analytics/AnalyticsPeriodSync';
 import MatchingFeedbackGate from './-feedback/MatchingFeedbackGate';
 
 const DemoDayLayout = () => {
@@ -21,6 +23,8 @@ const DemoDayLayout = () => {
       </div>
       <ApplicationFeedbackModal />
       {isMatchingStatusPage && <MatchingFeedbackGate />}
+      <ViewSwitchBannerGate />
+      <AnalyticsPeriodSync />
     </div>
   );
 };

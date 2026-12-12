@@ -1,10 +1,13 @@
+import { Link } from '@tanstack/react-router';
 import {
   FormHeader,
   FormSheet,
   ImageThumbnail,
   OptionButtonGroup,
   type PartTagPart,
+  Tooltip,
 } from '@umc-product/react';
+import { useEffect } from 'react';
 
 import {
   type Applicant,
@@ -14,8 +17,11 @@ import {
   type ProjectApplicationRow,
 } from '@/features/application-list';
 import { useApplicationDetail, useProjectDetail } from '@/features/applications';
+import { trackEvent } from '@/shared/lib/analytics';
 import UpmsPanel from '@/shared/ui/UpmsPanel';
 import { ApplicationForm } from '@/widgets/application';
+
+import openNewIcon from './assets/open-new.svg';
 
 // 지원서 제목의 파트 이름 (예: Design 파트 지원서)
 const PART_LABEL: Record<PartTagPart, string> = {
@@ -31,13 +37,18 @@ const STATUS_OPTIONS = APPLICANT_STATUSES.map((status) => ({
 }));
 
 type ApplicantApplicationModalProps = {
-  project: ProjectApplicationRow;
+  project: Pick<
+    ProjectApplicationRow,
+    'projectId' | 'projectName' | 'challengerName' | 'schoolName'
+  >;
+  chapterId?: number | null;
   applicant: Applicant | null; // null이면 닫힘
   chapterName: string; // 소속 지부
   onClose: () => void;
   // 배정 상태 변경. 없거나 canChangeStatus가 false면 조회만 (선택 버튼 비활성)
   onStatusChange?: (applicant: Applicant, status: ApplicantStatus) => void;
   canChangeStatus?: boolean; // 서버 권한 + 이 지원자 차수의 결정 기간
+  onClosedStatusClick?: () => void;
   isUpdatingStatus?: boolean; // 변경 요청 중 (중복 클릭 방지)
 };
 
@@ -46,10 +57,12 @@ type ApplicantApplicationModalProps = {
 const ApplicantApplicationModal = ({
   project,
   applicant,
+  chapterId,
   chapterName,
   onClose,
   onStatusChange,
   canChangeStatus = false,
+  onClosedStatusClick,
   isUpdatingStatus = false,
 }: ApplicantApplicationModalProps) => {
   // 모달을 열 때만 지원서 · 프로젝트 로고를 불러옴
@@ -58,6 +71,21 @@ const ApplicantApplicationModal = ({
     applicant && { projectId: project.projectId, applicationId: applicant.applicationId },
   );
   const { data: projectDetail } = useProjectDetail(applicant && project.projectId);
+  const openedApplicantId = applicant?.applicantId ?? null;
+  useEffect(() => {
+    if (openedApplicantId !== null) trackEvent('application_open');
+  }, [openedApplicantId]);
+
+  const statusButtons = applicant && (
+    <OptionButtonGroup
+      aria-label="배정 상태"
+      size="xs"
+      options={STATUS_OPTIONS}
+      value={applicant.status}
+      disabled={!onStatusChange || !canChangeStatus || isUpdatingStatus}
+      onValueChange={(status) => onStatusChange?.(applicant, status)}
+    />
+  );
 
   return (
     <UpmsPanel
@@ -73,16 +101,12 @@ const ApplicantApplicationModal = ({
         )
       }
       titleAction={
-        applicant && (
-          // 피그마 매칭 종료 시: 결정 기간이 끝난 차수의 지원자는 결과가 확정돼 선택 버튼이 비활성
-          <OptionButtonGroup
-            aria-label="배정 상태"
-            size="xs"
-            options={STATUS_OPTIONS}
-            value={applicant.status}
-            disabled={!onStatusChange || !canChangeStatus || isUpdatingStatus}
-            onValueChange={(status) => onStatusChange?.(applicant, status)}
-          />
+        onClosedStatusClick ? (
+          <div onClick={onClosedStatusClick} className="[&_*]:pointer-events-none">
+            {statusButtons}
+          </div>
+        ) : (
+          statusButtons
         )
       }
       subtitle={applicant && `${applicant.challengerName} · ${applicant.schoolName}`}
@@ -95,6 +119,7 @@ const ApplicantApplicationModal = ({
             className="shrink-0"
             header={
               <FormHeader
+                className="[&_.umc-form-header\_\_caption]:pr-3"
                 thumbnail={
                   <ImageThumbnail
                     src={projectDetail?.logoUrl ?? null}
@@ -104,6 +129,38 @@ const ApplicantApplicationModal = ({
                 }
                 title={project.projectName}
                 subtitle={`${project.challengerName} · ${project.schoolName}`}
+                caption={
+                  <Tooltip
+                    side="bottom"
+                    size="xs"
+                    content={
+                      <span className="tooltip-nowrap tooltip-open-new block whitespace-nowrap">
+                        여러 지원서를 새 탭으로 열어 동시에 비교할 수 있어요
+                      </span>
+                    }
+                  >
+                    <Link
+                      to="/demo-day/team-matching/applications"
+                      search={{
+                        chapterId: chapterId ?? undefined,
+                        projectId: project.projectId,
+                        applicantId: applicant.applicantId,
+                      }}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="umc-button mb-3 w-[126px]"
+                      data-variant="fill"
+                      data-color="white"
+                      data-size="xs"
+                      data-trailing-icon=""
+                    >
+                      <span className="umc-button__label">새 탭에서 열기</span>
+                      <span className="umc-button__icon" aria-hidden="true">
+                        <img src={openNewIcon} alt="" width={14} height={14} />
+                      </span>
+                    </Link>
+                  </Tooltip>
+                }
               />
             }
             // 피그마: 버튼 없이 위 여백(24px)만 있는 액션 줄. null도 줄을 그림

@@ -11,13 +11,14 @@ import {
   ImageThumbnail,
 } from '@umc-product/react';
 import { Dialog } from 'radix-ui';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useApplicationsView, useSessionStore } from '@/entities/session';
 import {
   type AnswerDrafts,
   type ApplyFormSection,
   EMPTY_ANSWER,
+  findMissingQuestionIndex,
   getCommonSections,
   getPartSections,
   getSortedQuestions,
@@ -33,6 +34,7 @@ import { findApplyRoundId, useMatchingRounds } from '@/features/matching-schedul
 import { useProjectById, useProjectViewer } from '@/features/project-list';
 import { getApplicationForm } from '@/features/project-register/api/applicationForm';
 import { useApplicationFeedbackTrigger } from '@/features/user-feedback';
+import { trackEvent } from '@/shared/lib/analytics';
 
 import { useProjectPeriod } from '../-projects/useProjectPeriod';
 import ApplyQuestionField from './ApplyQuestionField';
@@ -70,6 +72,7 @@ const ApplyPage = ({ projectId }: ApplyPageProps) => {
   const [uploadingIds, setUploadingIds] = useState<number[]>([]);
   const [fileErrors, setFileErrors] = useState<Record<number, string>>({});
   const [submitted, setSubmitted] = useState(false);
+  const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
   // 사용자가 답변을 고쳤는지 (불러온 초안을 채운 것만으로는 저장하지 않음)
   const [isEdited, setIsEdited] = useState(false);
   const [isDraftApplied, setIsDraftApplied] = useState(false);
@@ -89,6 +92,20 @@ const ApplyPage = ({ projectId }: ApplyPageProps) => {
     const { initialDrafts } = applyDraft;
     if (initialDrafts) setDrafts((prev) => ({ ...initialDrafts, ...prev }));
   }
+
+  const formStartTracked = useRef(false);
+  const questionCount = applicationForm
+    ? [...commonSections, ...partSections].reduce(
+        (count, { questions }) => count + questions.length,
+        0,
+      )
+    : null;
+  const isResume = applyDraft.initialDrafts !== null;
+  useEffect(() => {
+    if (formStartTracked.current || !isDraftApplied || questionCount === null) return;
+    formStartTracked.current = true;
+    trackEvent('apply_form_start', { question_count: questionCount, is_resume: isResume });
+  }, [isDraftApplied, questionCount, isResume]);
 
   // 답변이 바뀌면 자동 임시저장 (초안을 다 불러오기 전에 저장하면 저장된 답변을 덮어써서 기다림)
   const { schedule } = applyDraft;
@@ -142,7 +159,12 @@ const ApplyPage = ({ projectId }: ApplyPageProps) => {
         matchingRoundId,
         answers: toAnswerItems([...commonSections, ...partSections], drafts),
       },
-      { onSuccess: () => setSubmitted(true) },
+      {
+        onSuccess: () => {
+          trackEvent('apply_submit');
+          setSubmitted(true);
+        },
+      },
     );
   };
 
@@ -150,7 +172,7 @@ const ApplyPage = ({ projectId }: ApplyPageProps) => {
   const isLastStep = step === 'PART' || !hasPartStep;
 
   return (
-    <Dialog.Root open onOpenChange={(open) => !open && !submitted && goToProjects()}>
+    <Dialog.Root open onOpenChange={(open) => !open && !submitted && setLeaveConfirmOpen(true)}>
       {/* 시트는 딤과 같은 층에 두고, 그 위 dialog 층은 제출 완료 창이 씀 */}
       <Dialog.Portal>
         <Dialog.Overlay asChild>
@@ -160,9 +182,13 @@ const ApplyPage = ({ projectId }: ApplyPageProps) => {
           aria-describedby={undefined}
           onOpenAutoFocus={(e) => e.preventDefault()}
           // 제출 완료 창이 떠 있으면 바깥 클릭 · ESC는 그 창에서만 처리
-          onInteractOutside={(e) => submitted && e.preventDefault()}
-          onEscapeKeyDown={(e) => submitted && e.preventDefault()}
-          className="fixed top-1/2 left-1/2 z-(--umc-z-dimmed) max-h-[calc(100vh-40px)] w-[1000px] max-w-[calc(100vw-40px)] -translate-x-1/2 -translate-y-1/2 scrollbar-none overflow-y-auto rounded-[20px] outline-none"
+          onInteractOutside={(e) => {
+            const isInsideDialog =
+              e.target instanceof Element && e.target.closest('.umc-dialog__viewport') !== null;
+            if (submitted || leaveConfirmOpen || isInsideDialog) e.preventDefault();
+          }}
+          onEscapeKeyDown={(e) => (submitted || leaveConfirmOpen) && e.preventDefault()}
+          className="fixed top-1/2 left-1/2 z-(--umc-z-dimmed) max-h-[calc(100vh-40px)] w-[1000px] -translate-x-1/2 -translate-y-1/2 scrollbar-none overflow-y-auto rounded-[20px] outline-none"
         >
           <Dialog.Title className="sr-only">
             {project?.projectName ?? '프로젝트'} 지원하기
@@ -211,15 +237,28 @@ const ApplyPage = ({ projectId }: ApplyPageProps) => {
                   </Button>
                 )}
                 {/* 피그마: 다음 80×48(md, 오른쪽 끝) / 돌아가기 · 지원하기 140×56(lg, 가운데) */}
-                <Button
-                  size={step === 'PART' ? 'lg' : 'md'}
-                  className={step === 'PART' ? 'w-[140px]' : 'ml-auto'}
-                  disabled={!isStepComplete || (isLastStep && matchingRoundId === null)}
-                  isLoading={submit.isPending}
-                  onClick={isLastStep ? handleSubmit : () => setStep('PART')}
+                <span
+                  className={step === 'PART' ? 'flex' : 'ml-auto flex'}
+                  onPointerUp={() => {
+                    const questionIndex = findMissingQuestionIndex(sections, drafts);
+                    if (questionIndex !== null) {
+                      trackEvent('apply_form_error', {
+                        question_index: questionIndex,
+                        reason: 'required',
+                      });
+                    }
+                  }}
                 >
-                  {isLastStep ? '지원하기' : '다음'}
-                </Button>
+                  <Button
+                    size={step === 'PART' ? 'lg' : 'md'}
+                    className={step === 'PART' ? 'w-[140px]' : undefined}
+                    disabled={!isStepComplete || (isLastStep && matchingRoundId === null)}
+                    isLoading={submit.isPending}
+                    onClick={isLastStep ? handleSubmit : () => setStep('PART')}
+                  >
+                    {isLastStep ? '지원하기' : '다음'}
+                  </Button>
+                </span>
               </div>
             }
           >
@@ -290,6 +329,24 @@ const ApplyPage = ({ projectId }: ApplyPageProps) => {
           confirmLabel="확인"
           onConfirm={() => {
             feedback.afterSubmitConfirm(matchingRoundId);
+            goToProjects();
+          }}
+        />
+        <SubmittedDialog
+          className="pointer-events-auto"
+          open={leaveConfirmOpen}
+          onOpenChange={setLeaveConfirmOpen}
+          color="error"
+          title="지원서 작성을 그만할까요?"
+          description="작성한 내용은 자동 저장되며, 다음 차수가 시작되면 사라져요"
+          cancelLabel="이어서 작성"
+          onCancel={() => {
+            trackEvent('apply_exit_popup', { choice: 'continue' });
+            setLeaveConfirmOpen(false);
+          }}
+          confirmLabel="나가기"
+          onConfirm={() => {
+            trackEvent('apply_exit_popup', { choice: 'leave' });
             goToProjects();
           }}
         />

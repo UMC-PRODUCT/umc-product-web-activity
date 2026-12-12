@@ -26,7 +26,7 @@ const QuotaTableFooter = ({ columns, partTotal, partQuota }: Props) => {
           {columns.map((col) => (
             <td
               key={col.part}
-              className="flex w-[186.75px] shrink-0 cursor-pointer items-center justify-center gap-0.25 border-x border-teal-grey-200 bg-fill-primary-weak-75 py-4"
+              className="flex w-[186.75px] shrink-0 cursor-pointer items-center justify-center gap-0.25 border-x border-teal-grey-200 bg-fill-primary-weak-75 py-4 wide:flex-1"
             >
               <span className="text-[18px] leading-[1.4] font-semibold tracking-[-0.36px] text-teal-600">
                 {partTotal(col.part!)}
@@ -54,7 +54,7 @@ const QuotaTableFooter = ({ columns, partTotal, partQuota }: Props) => {
             return (
               <td
                 key={col.part}
-                className={`flex w-[186.75px] shrink-0 cursor-pointer items-center justify-center border-x border-teal-grey-200 py-4 ${diff !== 0 ? 'bg-fill-error-weak-50' : 'bg-teal-grey-75'}`}
+                className={`flex w-[186.75px] shrink-0 cursor-pointer items-center justify-center border-x border-teal-grey-200 py-4 wide:flex-1 ${diff !== 0 ? 'bg-fill-error-weak-50' : 'bg-teal-grey-75'}`}
               >
                 {diff === 0 ? (
                   <span className="text-[18px] leading-[1.4] font-medium text-teal-grey-500">

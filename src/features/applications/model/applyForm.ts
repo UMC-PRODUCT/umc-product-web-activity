@@ -71,6 +71,17 @@ export const isSectionsComplete = (sections: ApplyFormSection[], drafts: AnswerD
     ),
   );
 
+export const findMissingQuestionIndex = (sections: ApplyFormSection[], drafts: AnswerDrafts) => {
+  const questions = sections.flatMap(getSortedQuestions);
+  const index = questions.findIndex(
+    (question) =>
+      question.isRequired &&
+      question.questionId !== undefined &&
+      !isAnswered(question, drafts[question.questionId] ?? EMPTY_ANSWER),
+  );
+  return index === -1 ? null : index + 1;
+};
+
 // 임시저장 · 제출 전에 서버로 보낼 답변 목록. 비어 있는 문항은 보내지 않음
 export const toAnswerItems = (
   sections: ApplyFormSection[],

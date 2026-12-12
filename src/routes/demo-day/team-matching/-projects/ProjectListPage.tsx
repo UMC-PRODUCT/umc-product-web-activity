@@ -3,7 +3,7 @@ import { PageHeader, Pagination } from '@umc-product/react';
 import { useEffect, useState } from 'react';
 
 import { useChapters } from '@/entities/chapter';
-import { useApplicationsView, useSessionStore } from '@/entities/session';
+import { type Role, useApplicationsView, useSessionStore } from '@/entities/session';
 import {
   getProjectActions,
   INITIAL_PROJECT_FILTERS,
@@ -19,16 +19,21 @@ import {
   useProjectViewer,
   useProjectWithDetail,
 } from '@/features/project-list';
+import { trackEvent } from '@/shared/lib/analytics';
 import { formatSchoolName } from '@/shared/lib/formatSchoolName';
 import { FilterDropdownGroup } from '@/widgets/filterDropdownGroup';
 import { SearchBar } from '@/widgets/searchBar';
 
 import { getBreadcrumbs } from '../-shared/constants';
+import { getApplyBlockReason } from './getApplyBlockReason';
 import ProjectDetailModal from './ProjectDetailModal';
 import { useProjectPeriod } from './useProjectPeriod';
 
 // 검색어를 입력하는 동안은 조회하지 않고, 멈추면 조회
 const KEYWORD_DEBOUNCE_MS = 300;
+
+// 지부 필터 없이 전체 목록으로 시작하는 권한 (중앙운영 · 지부장은 소속 지부로 고정해서 시작)
+const ALL_CHAPTER_ROLES: Role[] = ['SUPER_ADMIN', 'HQ_LEAD'];
 
 // 프로젝트 목록: 주소는 하나, 권한(뷰)과 지원 · 매칭 기간에 따라 상세 모달 버튼만 달라짐
 // 프로젝트 조회는 어드민 · 챌린저 상관없이 전 지부를 볼 수 있음
@@ -40,7 +45,13 @@ const ProjectListPage = () => {
   const { data: chapters = [] } = useChapters(gisuId);
   const [keyword, setKeyword] = useState('');
   const [searchKeyword, setSearchKeyword] = useState('');
-  const [filters, setFilters] = useState(INITIAL_PROJECT_FILTERS);
+  // 처음에는 사용자 소속 지부(매칭 지부 이동 반영)로 거른 목록
+  // 최고 관리자 · 총괄단과 소속이 없는 사용자(비로그인)는 전체
+  const [filters, setFilters] = useState(() =>
+    session.serverChapterId === null || ALL_CHAPTER_ROLES.includes(session.role)
+      ? INITIAL_PROJECT_FILTERS
+      : { ...INITIAL_PROJECT_FILTERS, chapter: [String(session.serverChapterId)] },
+  );
   const [page, setPage] = useState(1);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
 
@@ -77,31 +88,46 @@ const ProjectListPage = () => {
   const matchRoute = useMatchRoute();
   const isApplying = !!matchRoute({ to: '/demo-day/team-matching/projects/$projectId/apply' });
 
+  const selectedActions =
+    selectedProject &&
+    getProjectActions({
+      role: session.role,
+      // 프로젝트 지부는 서버 지부 ID(문자열)라 사용자 소속도 서버 지부로 비교
+      chapterId: session.serverChapterId === null ? null : String(session.serverChapterId),
+      view,
+      project: selectedProject,
+      period,
+      viewer,
+    });
+
   const handleFilterChange = (key: ProjectFilterKey, value: string[]) => {
+    if (value.length > 0) trackEvent('list_filter_use', { filter_type: key });
     setFilters((prev) => ({ ...prev, [key]: value }));
     setPage(1);
   };
 
   return (
-    <main className="flex flex-col items-start gap-8 px-8 pt-12 pb-20">
+    // 반응형은 기수별 프로젝트와 같음: 검색 · 필터 줄은 1440 이상 1:2, 768~1439 1:1, 767 이하 위아래로 나뉨
+    // 좌우 여백은 사이드바 옆 32px(피그마), 767 이하 20px
+    <main className="flex flex-col gap-8 px-5 pt-12 pb-20 md:px-8">
       <PageHeader
-        className="w-full max-w-[1152px]"
         breadcrumbs={getBreadcrumbs('프로젝트 목록')}
         title="프로젝트 목록"
         description="등록된 11기의 프로젝트를 확인해요."
       />
-      <div className="flex w-full max-w-[1158px] flex-col gap-8">
-        <div className="flex w-full items-start justify-between gap-4">
+      <div className="flex flex-col gap-8">
+        <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:gap-x-5 wide:grid-cols-3">
           <SearchBar
             value={keyword}
             onValueChange={setKeyword}
             placeholder="프로젝트 명으로 검색하세요"
-            className="w-[456px]"
           />
+          {/* 좁은 화면에서 필터가 넘치면 다음 줄로 (가로 스크롤이면 펼친 목록이 잘림) */}
           <FilterDropdownGroup
             filters={filterDropdowns}
             values={filters}
             onValueChange={handleFilterChange}
+            className="flex-wrap md:justify-end wide:col-span-2"
           />
         </div>
         {isPending ? (
@@ -109,7 +135,7 @@ const ProjectListPage = () => {
         ) : projects.length === 0 ? (
           <ProjectListEmpty />
         ) : (
-          <div className="flex w-full flex-col gap-10">
+          <div className="flex flex-col gap-8">
             <div className={PROJECT_LIST_GRID_CLASS}>
               {projects.map((project) => (
                 <ProjectListCard
@@ -132,18 +158,8 @@ const ProjectListPage = () => {
       <ProjectDetailModal
         project={isApplying ? null : selectedProject}
         period={period}
-        actions={
-          selectedProject &&
-          getProjectActions({
-            role: session.role,
-            // 프로젝트 지부는 서버 지부 ID(문자열)라 사용자 소속도 서버 지부로 비교
-            chapterId: session.serverChapterId === null ? null : String(session.serverChapterId),
-            view,
-            project: selectedProject,
-            period,
-            viewer,
-          })
-        }
+        actions={selectedActions}
+        blockReason={selectedActions ? getApplyBlockReason(selectedActions, viewer) : undefined}
         onClose={() => setSelectedProjectId(null)}
       />
       {/* 지원하기 라우트(projects/$projectId/apply)의 지원서 시트가 목록 위에 뜸 */}

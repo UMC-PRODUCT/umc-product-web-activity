@@ -1,7 +1,9 @@
 import { createFileRoute, useRouter } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 
+import { resetViewSwitchBannerSeen } from '@/features/view-switch-banner';
 import { getSsoClient } from '@/shared/auth/sso-client';
+import { trackEvent } from '@/shared/lib/analytics';
 import AuthBusyScreen from '@/shared/ui/AuthBusyScreen';
 
 export const Route = createFileRoute('/auth/callback')({
@@ -19,11 +21,16 @@ function CallbackPage() {
       .then(
         (result) => {
           if (!cancelled && result.status === 'success') {
+            resetViewSwitchBannerSeen();
             router.history.replace(result.returnTo);
           }
         },
-        () => {
-          if (!cancelled) setFailed(true);
+        (error: unknown) => {
+          if (cancelled) return;
+          trackEvent('login_failed', {
+            reason: `callback:${error instanceof Error ? error.name : 'unknown'}`,
+          });
+          setFailed(true);
         },
       );
 

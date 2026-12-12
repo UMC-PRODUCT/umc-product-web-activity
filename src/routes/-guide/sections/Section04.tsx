@@ -18,94 +18,94 @@ type DayColumn = {
 
 const ROW1: DayColumn[] = [
   {
-    date: '11/13',
+    date: '12/14',
     cards: [
       {
         round: '1차',
         label: '지원기간',
         variant: 'default',
-        start: '11월 13일 00:00',
+        start: '12월 14일 00:00',
         end: '23:59',
       },
     ],
   },
   {
-    date: '11/14',
+    date: '12/15',
     cards: [
       {
         round: '1차',
         label: '매칭 기간',
         variant: 'default',
-        start: '11월 14일 00:00',
+        start: '12월 15일 00:00',
         end: '20:00',
       },
-      { round: '2차', label: '매칭 결과 발표', variant: 'result', singleTime: '11월 14일 22:00' },
+      { round: '1차', label: '매칭 결과 발표', variant: 'result', singleTime: '12월 15일 22:00' },
     ],
   },
   {
-    date: '11/15',
+    date: '12/16',
     cards: [
       {
         round: '2차',
         label: '지원기간',
         variant: 'default',
-        start: '11월 15일 00:00',
+        start: '12월 16일 00:00',
         end: '23:59',
       },
     ],
   },
   {
-    date: '11/16',
+    date: '12/17',
     cards: [
       {
         round: '2차',
         label: '매칭 기간',
         variant: 'default',
-        start: '11월 16일 00:00',
+        start: '12월 17일 00:00',
         end: '20:00',
       },
-      { round: '2차', label: '매칭 결과 발표', variant: 'result', singleTime: '11월 16일 22:00' },
+      { round: '2차', label: '매칭 결과 발표', variant: 'result', singleTime: '12월 17일 22:00' },
     ],
   },
 ];
 
 const ROW2: DayColumn[] = [
   {
-    date: '11/17',
+    date: '12/18',
     cards: [
       {
         round: '3차',
         label: '지원기간',
         variant: 'default',
-        start: '11월 17일 00:00',
+        start: '12월 18일 00:00',
         end: '23:59',
       },
     ],
   },
   {
-    date: '11/18',
+    date: '12/19',
     cards: [
       {
         round: '3차',
         label: '매칭 기간',
         variant: 'default',
-        start: '11월 18일 00:00',
+        start: '12월 19일 00:00',
         end: '20:00',
       },
-      { round: '3차', label: '매칭 결과 발표', variant: 'result', singleTime: '11월 18일 22:00' },
+      { round: '3차', label: '매칭 결과 발표', variant: 'result', singleTime: '12월 19일 22:00' },
     ],
   },
   {
-    date: '11/19',
+    date: '12/20',
     cards: [
       {
         round: '랜덤',
         label: '매칭 기간',
         variant: 'default',
-        start: '11월 19일 00:00',
+        start: '12월 20일 00:00',
         end: '20:00',
       },
-      { round: '최종', label: '매칭 결과 발표', variant: 'result', singleTime: '11월 19일 22:00' },
+      { round: '최종', label: '매칭 결과 발표', variant: 'result', singleTime: '12월 20일 22:00' },
     ],
   },
   { date: '', cards: [] },

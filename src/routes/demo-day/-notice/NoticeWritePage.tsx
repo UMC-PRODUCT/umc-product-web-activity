@@ -3,6 +3,7 @@ import { PageHeader } from '@umc-product/react';
 import { NOTICE_TITLE_MAX_LENGTH, type NoticeKind, useCreateNotice } from '@/entities/notice';
 import { BLOCKED_NOTICE_WRITE_CHAPTER_MESSAGE } from '@/features/chapter-select';
 import { NoticeWriteForm } from '@/features/notice-write';
+import { trackEvent } from '@/shared/lib/analytics';
 import { useAppToast } from '@/widgets/toast';
 
 import { NOTICE_PAGE_CONFIG, NOTICE_PAGE_LAYOUT_CLASS } from './config';
@@ -39,9 +40,10 @@ const NoticeWritePage = ({ kind, chapter, onComplete }: NoticeWritePageProps) =>
         }))}
         initialChapterIds={[String(chapterId)]}
         // 공지 화면 토스트는 기본이 상단이라, 다른 페이지의 지부 선택처럼 하단에 띄움
-        onBlockedChapterClick={() =>
-          toast.showBottom(BLOCKED_NOTICE_WRITE_CHAPTER_MESSAGE, { color: 'error' })
-        }
+        onBlockedChapterClick={() => {
+          trackEvent('permission_blocked', { screen: 'notice_write' });
+          toast.showBottom(BLOCKED_NOTICE_WRITE_CHAPTER_MESSAGE, { color: 'error' });
+        }}
         onTitleExceed={() =>
           toast.showBottom(`제목은 ${NOTICE_TITLE_MAX_LENGTH}자까지 작성할 수 있어요`, {
             color: 'error',

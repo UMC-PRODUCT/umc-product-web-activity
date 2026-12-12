@@ -42,7 +42,7 @@ const UpmsPanel = ({
           event.preventDefault();
           (event.currentTarget as HTMLElement).focus();
         }}
-        className={`fixed top-1/2 left-1/2 z-(--umc-z-dimmed) flex max-h-[calc(100vh-40px)] max-w-[calc(100vw-40px)] -translate-x-1/2 -translate-y-1/2 flex-col gap-[26px] overflow-hidden rounded-xl bg-white px-8 pb-8 outline-none ${className}`}
+        className={`fixed top-1/2 left-1/2 z-(--umc-z-dimmed) flex max-h-[calc(100vh-40px)] -translate-x-1/2 -translate-y-1/2 flex-col gap-[26px] overflow-hidden rounded-xl bg-white px-8 pb-8 outline-none ${className}`}
       >
         <div className="flex flex-col gap-8 pt-10">
           <div className="flex flex-col gap-4 px-2.5">

@@ -17,6 +17,7 @@ import { getMatchingStepFromRounds, useMatchingRounds } from '@/features/matchin
 import { type ManagedProject, ProjectManagementCard } from '@/features/project-management';
 import { deleteProject } from '@/features/project-management/api/deleteProject';
 import { managedProjectsQueryOptions } from '@/features/project-management/api/managedProjectsQuery';
+import { trackEvent } from '@/shared/lib/analytics';
 import { cn } from '@/shared/lib/cn';
 import { useAppToast } from '@/widgets/toast';
 
@@ -172,6 +173,22 @@ const ProjectsPage = ({ initialChapterId, onChapterChange }: ProjectsPageProps) 
   const projects = data?.projects ?? [];
   const totalPages = data?.totalPages ?? 1;
 
+  const myProjectStatus = isPmChallenger ? projects[0]?.status : undefined;
+  const statusViewTracked = useRef(false);
+  useEffect(() => {
+    if (statusViewTracked.current) return;
+    if (myProjectStatus !== 'PENDING' && myProjectStatus !== 'APPROVED') return;
+    statusViewTracked.current = true;
+    trackEvent('project_status_view', {
+      status: myProjectStatus === 'PENDING' ? 'pending' : 'approved',
+    });
+  }, [myProjectStatus]);
+
+  const openProjectCard = (project: ManagedProject) => {
+    if (!isPmChallenger && project.status === 'PENDING') trackEvent('project_review_open');
+    setSelectedProject(project);
+  };
+
   const { mutate: deleteMutate } = useMutation({
     mutationFn: (projectId: string) => deleteProject(projectId),
     onSuccess: () => {
@@ -191,196 +208,206 @@ const ProjectsPage = ({ initialChapterId, onChapterChange }: ProjectsPageProps) 
   };
 
   return (
-    <main className="flex min-w-[1082px] flex-col items-start gap-8 px-8 pt-12 pb-20">
-      <PageHeader
-        className="w-full max-w-[1082px]"
-        breadcrumbs={BREADCRUMBS}
-        title="프로젝트 관리"
-        description={getDescription(role, resolvedView)}
-      />
-
-      <div className="flex w-full max-w-[1082px] flex-col">
-        <div
-          className={cn(
-            'flex items-center justify-between gap-4',
-            isPmChallenger ? 'pb-0' : 'pb-8',
-          )}
-        >
-          {!isPmChallenger && allChapters.length > 0 && (
-            <SegmentedControl
-              aria-label="지부 선택"
-              items={allChapters.map((c) => ({
-                value: String(c.id),
-                label:
-                  isChapterLeader && c.id !== ownChapterId ? (
-                    <span className="text-teal-grey-400" aria-disabled>
-                      {c.name}
-                    </span>
-                  ) : (
-                    c.name
-                  ),
-              }))}
-              value={String(selectedChapterId ?? allChapters[0]?.id ?? '')}
-              onValueChange={(v) => {
-                if (isChapterLeader && Number(v) !== ownChapterId) {
-                  toast.show('소속 지부의 프로젝트만 볼 수 있어요', { color: 'error' });
-                  return;
+    <main className="flex flex-col items-start gap-8 px-8 pt-12 pb-20 wide:pr-32">
+      <div className="w-full overflow-hidden">
+        <PageHeader
+          className="min-w-[1082px]"
+          breadcrumbs={BREADCRUMBS}
+          title="프로젝트 관리"
+          description={getDescription(role, resolvedView)}
+        />
+      </div>
+      <div className="w-full overflow-x-auto overscroll-x-contain wide:overflow-visible">
+        <div className="flex w-[1082px] flex-col wide:w-full">
+          <div
+            className={cn(
+              'flex items-center justify-between gap-4',
+              isPmChallenger ? 'pb-0' : 'pb-8',
+            )}
+          >
+            {!isPmChallenger && allChapters.length > 0 && (
+              <SegmentedControl
+                aria-label="지부 선택"
+                items={allChapters.map((c) => ({
+                  value: String(c.id),
+                  label:
+                    isChapterLeader && c.id !== ownChapterId ? (
+                      <span className="text-teal-grey-400" aria-disabled>
+                        {c.name}
+                      </span>
+                    ) : (
+                      c.name
+                    ),
+                }))}
+                value={String(selectedChapterId ?? allChapters[0]?.id ?? '')}
+                onValueChange={(v) => {
+                  if (isChapterLeader && Number(v) !== ownChapterId) {
+                    trackEvent('permission_blocked', { screen: 'project_management' });
+                    toast.show('소속 지부의 프로젝트만 볼 수 있어요', { color: 'error' });
+                    return;
+                  }
+                  const nextId = Number(v);
+                  setSelectedChapterId(nextId);
+                  setPage(1);
+                  onChapterChange?.(nextId);
+                }}
+                className="[&_[role=radio]:not([data-checked])]:text-teal-600"
+              />
+            )}
+            {(!isPmChallenger || projects.length > 0) && (
+              <Button
+                size="sm"
+                className="ml-auto h-11 shrink-0"
+                disabled={role === 'HQ_ADMIN' || !isBeforeStart}
+                onClick={() =>
+                  navigate({
+                    to: '/demo-day/project-settings/projects/new',
+                    search: { chapterId: chapterId ?? undefined },
+                  })
                 }
-                const nextId = Number(v);
-                setSelectedChapterId(nextId);
-                setPage(1);
-                onChapterChange?.(nextId);
-              }}
-              className="[&_[role=radio]:not([data-checked])]:text-teal-600"
-            />
+              >
+                <div className="flex items-center gap-2">
+                  <AddIcon size={16} />
+                  프로젝트 등록
+                </div>
+              </Button>
+            )}
+          </div>
+
+          {isLoading ? (
+            <ul className="flex flex-col gap-[10px]">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <li key={i}>
+                  <ProjectCardSkeleton />
+                </li>
+              ))}
+            </ul>
+          ) : projects.length === 0 ? (
+            <div className="flex min-h-[400px] w-full items-center justify-center rounded-xl border border-teal-grey-100 bg-white shadow-drop-neutral-3">
+              <EmptyState
+                showRegisterButton={isPmChallenger}
+                disabled={role === 'HQ_ADMIN' || !isBeforeStart}
+                onRegister={() =>
+                  navigate({
+                    to: '/demo-day/project-settings/projects/new',
+                    search: { chapterId: chapterId ?? undefined },
+                  })
+                }
+              />
+            </div>
+          ) : isPmChallenger ? (
+            <ul className="mt-2 flex flex-col gap-[10px]">
+              {projects.map((project) => (
+                <li key={project.projectId}>
+                  <ProjectManagementCard
+                    project={project}
+                    role={role}
+                    isPmChallenger
+                    isBeforeStart={isBeforeStart}
+                    isApplicationPeriod={isApplicationPeriod}
+                    onCardClick={() => setSelectedProject(project)}
+                    onViewApplications={() =>
+                      navigate({
+                        to: '/demo-day/team-matching/applications',
+                        search: { chapterId: chapterId ?? undefined },
+                      })
+                    }
+                    onDelete={() => setDeleteTarget(project)}
+                  />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="flex flex-col">
+              {(() => {
+                const webProjects = projects.filter((p) => p.platform === 'WEB');
+                const mobileProjects = projects.filter((p) => p.platform === 'MOBILE');
+                return (
+                  <>
+                    {webProjects.length > 0 && (
+                      <section className="flex flex-col">
+                        <h2 className="mb-[10px] text-title-2-semibold">Web</h2>
+                        <ul className="flex flex-col gap-[10px]">
+                          {webProjects.map((project) => (
+                            <li key={project.projectId}>
+                              <ProjectManagementCard
+                                project={project}
+                                role={role}
+                                isBeforeStart={isBeforeStart}
+                                isApplicationPeriod={isApplicationPeriod}
+                                onCardClick={() => openProjectCard(project)}
+                                onViewApplications={() =>
+                                  navigate({
+                                    to: '/demo-day/team-matching/applications',
+                                    search: { chapterId: chapterId ?? undefined },
+                                  })
+                                }
+                                onManageApproval={() => {
+                                  if (project.status === 'PENDING') {
+                                    trackEvent('project_review_open');
+                                  }
+                                  void navigate({
+                                    to: '/demo-day/project-settings/projects/$projectId',
+                                    params: { projectId: project.projectId },
+                                    search: { status: project.status },
+                                  });
+                                }}
+                                onDelete={() => setDeleteTarget(project)}
+                              />
+                            </li>
+                          ))}
+                        </ul>
+                      </section>
+                    )}
+                    {mobileProjects.length > 0 && (
+                      <section className="mt-10 flex flex-col">
+                        <h2 className="mb-[10px] text-title-2-semibold">Mobile</h2>
+                        <ul className="flex flex-col gap-[10px]">
+                          {mobileProjects.map((project) => (
+                            <li key={project.projectId}>
+                              <ProjectManagementCard
+                                project={project}
+                                role={role}
+                                isBeforeStart={isBeforeStart}
+                                isApplicationPeriod={isApplicationPeriod}
+                                onCardClick={() => openProjectCard(project)}
+                                onViewApplications={() =>
+                                  navigate({
+                                    to: '/demo-day/team-matching/applications',
+                                    search: { chapterId: chapterId ?? undefined },
+                                  })
+                                }
+                                onManageApproval={() => {
+                                  if (project.status === 'PENDING') {
+                                    trackEvent('project_review_open');
+                                  }
+                                  void navigate({
+                                    to: '/demo-day/project-settings/projects/$projectId',
+                                    params: { projectId: project.projectId },
+                                    search: { status: project.status },
+                                  });
+                                }}
+                                onDelete={() => setDeleteTarget(project)}
+                              />
+                            </li>
+                          ))}
+                        </ul>
+                      </section>
+                    )}
+                  </>
+                );
+              })()}
+            </div>
           )}
-          {(!isPmChallenger || projects.length > 0) && (
-            <Button
-              size="sm"
-              className="ml-auto h-11 shrink-0"
-              disabled={role === 'HQ_ADMIN' || !isBeforeStart}
-              onClick={() =>
-                navigate({
-                  to: '/demo-day/project-settings/projects/new',
-                  search: { chapterId: chapterId ?? undefined },
-                })
-              }
-            >
-              <div className="flex items-center gap-2">
-                <AddIcon size={16} />
-                프로젝트 등록
-              </div>
-            </Button>
+          {totalPages > 1 && (
+            <Pagination
+              className="mt-10 self-center"
+              totalPages={totalPages}
+              page={page}
+              onPageChange={setPage}
+            />
           )}
         </div>
-
-        {isLoading ? (
-          <ul className="flex flex-col gap-[10px]">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <li key={i}>
-                <ProjectCardSkeleton />
-              </li>
-            ))}
-          </ul>
-        ) : projects.length === 0 ? (
-          <div className="flex min-h-[400px] w-full items-center justify-center rounded-xl border border-teal-grey-100 bg-white shadow-drop-neutral-3">
-            <EmptyState
-              showRegisterButton={isPmChallenger}
-              disabled={role === 'HQ_ADMIN' || !isBeforeStart}
-              onRegister={() =>
-                navigate({
-                  to: '/demo-day/project-settings/projects/new',
-                  search: { chapterId: chapterId ?? undefined },
-                })
-              }
-            />
-          </div>
-        ) : isPmChallenger ? (
-          <ul className="mt-2 flex flex-col gap-[10px]">
-            {projects.map((project) => (
-              <li key={project.projectId}>
-                <ProjectManagementCard
-                  project={project}
-                  role={role}
-                  isPmChallenger
-                  isBeforeStart={isBeforeStart}
-                  isApplicationPeriod={isApplicationPeriod}
-                  onCardClick={() => setSelectedProject(project)}
-                  onViewApplications={() =>
-                    navigate({
-                      to: '/demo-day/team-matching/applications',
-                      search: { chapterId: chapterId ?? undefined },
-                    })
-                  }
-                  onDelete={() => setDeleteTarget(project)}
-                />
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <div className="flex flex-col">
-            {(() => {
-              const webProjects = projects.filter((p) => p.platform === 'WEB');
-              const mobileProjects = projects.filter((p) => p.platform === 'MOBILE');
-              return (
-                <>
-                  {webProjects.length > 0 && (
-                    <section className="flex flex-col">
-                      <h2 className="mb-[10px] text-title-2-semibold">Web</h2>
-                      <ul className="flex flex-col gap-[10px]">
-                        {webProjects.map((project) => (
-                          <li key={project.projectId}>
-                            <ProjectManagementCard
-                              project={project}
-                              role={role}
-                              isBeforeStart={isBeforeStart}
-                              isApplicationPeriod={isApplicationPeriod}
-                              onCardClick={() => setSelectedProject(project)}
-                              onViewApplications={() =>
-                                navigate({
-                                  to: '/demo-day/team-matching/applications',
-                                  search: { chapterId: chapterId ?? undefined },
-                                })
-                              }
-                              onManageApproval={() =>
-                                navigate({
-                                  to: '/demo-day/project-settings/projects/$projectId',
-                                  params: { projectId: project.projectId },
-                                  search: { status: project.status },
-                                })
-                              }
-                              onDelete={() => setDeleteTarget(project)}
-                            />
-                          </li>
-                        ))}
-                      </ul>
-                    </section>
-                  )}
-                  {mobileProjects.length > 0 && (
-                    <section className="mt-10 flex flex-col">
-                      <h2 className="mb-[10px] text-title-2-semibold">Mobile</h2>
-                      <ul className="flex flex-col gap-[10px]">
-                        {mobileProjects.map((project) => (
-                          <li key={project.projectId}>
-                            <ProjectManagementCard
-                              project={project}
-                              role={role}
-                              isBeforeStart={isBeforeStart}
-                              isApplicationPeriod={isApplicationPeriod}
-                              onCardClick={() => setSelectedProject(project)}
-                              onViewApplications={() =>
-                                navigate({
-                                  to: '/demo-day/team-matching/applications',
-                                  search: { chapterId: chapterId ?? undefined },
-                                })
-                              }
-                              onManageApproval={() =>
-                                navigate({
-                                  to: '/demo-day/project-settings/projects/$projectId',
-                                  params: { projectId: project.projectId },
-                                  search: { status: project.status },
-                                })
-                              }
-                              onDelete={() => setDeleteTarget(project)}
-                            />
-                          </li>
-                        ))}
-                      </ul>
-                    </section>
-                  )}
-                </>
-              );
-            })()}
-          </div>
-        )}
-        {totalPages > 1 && (
-          <Pagination
-            className="mt-10 self-center"
-            totalPages={totalPages}
-            page={page}
-            onPageChange={setPage}
-          />
-        )}
       </div>
 
       <ProjectCardDialog

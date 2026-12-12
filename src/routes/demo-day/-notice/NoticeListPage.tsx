@@ -15,6 +15,7 @@ import { canModifyNotice, useSessionStore } from '@/entities/session';
 import { BLOCKED_NOTICE_CHAPTER_MESSAGE, ServerChapterSelect } from '@/features/chapter-select';
 import { NoticeList } from '@/features/notice-list';
 import { NoticeEditForm } from '@/features/notice-write';
+import { trackEvent } from '@/shared/lib/analytics';
 import { DeleteNoticeDialog } from '@/widgets/dialog';
 import { useAppToast } from '@/widgets/toast';
 
@@ -88,7 +89,8 @@ const NoticeListPage = ({
           </p>
         )}
         {showControl && (
-          <div className="flex items-center gap-2">
+          // 지부가 많아 폭을 넘으면 지부 탭 · 공지 작성 버튼을 함께 가로 스크롤 (페이지 밖으로 밀려 배경이 잘리지 않게)
+          <div className="flex scrollbar-none items-center gap-2 overflow-x-auto">
             <div className="flex-1">
               <ServerChapterSelect
                 chapters={allChapters}
@@ -99,9 +101,10 @@ const NoticeListPage = ({
                 }}
                 selectableChapterId={selectableChapterId}
                 // 공지 화면 토스트는 기본이 상단이라, 다른 페이지의 지부 선택처럼 하단에 띄움
-                onBlockedSelect={() =>
-                  toast.showBottom(BLOCKED_NOTICE_CHAPTER_MESSAGE, { color: 'error' })
-                }
+                onBlockedSelect={() => {
+                  trackEvent('permission_blocked', { screen: 'notice' });
+                  toast.showBottom(BLOCKED_NOTICE_CHAPTER_MESSAGE, { color: 'error' });
+                }}
               />
             </div>
             {showWriteButton && (
@@ -110,7 +113,7 @@ const NoticeListPage = ({
                 disabled={!canManage}
                 leadingIcon={<AddIcon size={14} />}
                 // 피그마: 지부 선택 줄 높이(46px)에 맞춰 늘어나고, 여백은 왼쪽 12 · 아이콘 간격 8 · 오른쪽 16
-                className="gap-2 pr-4 pl-3 [--umc-button-height:46px]"
+                className="shrink-0 gap-2 pr-4 pl-3 [--umc-button-height:46px]"
                 onClick={() => chapterId !== null && onWrite(String(chapterId))}
               >
                 공지 작성

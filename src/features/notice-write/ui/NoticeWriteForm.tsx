@@ -50,8 +50,9 @@ const NoticeWriteForm = ({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-start justify-between">
-        <div className="flex items-center gap-6 px-3">
+      {/* 좁은 화면에서 페이지 밖으로 밀려 배경이 잘리지 않게, 지부 선택 · 필독 · 작성 완료 줄을 함께 가로 스크롤 */}
+      <div className="flex scrollbar-none items-start justify-between gap-4 overflow-x-auto">
+        <div className="flex shrink-0 items-center gap-6 px-3">
           <span className="text-[18px] leading-[1.4] text-teal-grey-800">지부 선택</span>
           {/* 비활성 지부를 눌러도 클릭은 올라오므로 감싼 영역에서 받아 안내 */}
           <div
@@ -76,7 +77,7 @@ const NoticeWriteForm = ({
             />
           </div>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex shrink-0 items-center gap-4">
           {/* 피그마: 체크 전 테두리는 Neutral, 체크하면 Brand로 채워진다. DS는 색을 둘이 묶어서 채움 색만 덮어씀 */}
           <Checkbox
             color="neutral"

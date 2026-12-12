@@ -37,6 +37,8 @@ type ProjectApplicantsModalProps = {
   onStatusChange?: (applicant: Applicant, status: ApplicantStatus) => void;
   // 이 지원자의 배정 상태를 지금 바꿀 수 있는지 (서버 권한 + 그 차수의 결정 기간)
   canChangeStatus?: (applicant: Applicant) => boolean;
+  isDecisionClosed?: (applicant: Applicant) => boolean;
+  onClosedStatusClick?: () => void;
   isUpdatingStatus?: boolean; // 변경 요청 중 (중복 클릭 방지)
   canReadApplication?: boolean; // 지원서 열람 가능 여부
   canOpenApplicant?: (applicant: Applicant) => boolean;
@@ -49,6 +51,8 @@ const ProjectApplicantsModal = ({
   onClose,
   onStatusChange,
   canChangeStatus = () => false,
+  isDecisionClosed = () => false,
+  onClosedStatusClick,
   isUpdatingStatus = false,
   canReadApplication = true,
   canOpenApplicant,
@@ -155,6 +159,8 @@ const ProjectApplicantsModal = ({
                       canChangeStatus={(applicant) =>
                         !isUpdatingStatus && canChangeStatus(applicant)
                       }
+                      isDecisionClosed={isDecisionClosed}
+                      onClosedStatusClick={onClosedStatusClick}
                       // 지원서를 열 수 없는 역할은 이름을 눌러도 아무 동작 없음
                       onApplicantClick={
                         canReadApplication
@@ -178,6 +184,11 @@ const ProjectApplicantsModal = ({
           onClose={() => setSelectedApplicantId(null)}
           onStatusChange={onStatusChange}
           canChangeStatus={selectedApplicant !== null && canChangeStatus(selectedApplicant)}
+          onClosedStatusClick={
+            selectedApplicant !== null && isDecisionClosed(selectedApplicant)
+              ? onClosedStatusClick
+              : undefined
+          }
           isUpdatingStatus={isUpdatingStatus}
         />
       )}

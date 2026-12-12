@@ -1,5 +1,5 @@
 import { PageHeader } from '@umc-product/react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useSessionStore } from '@/entities/session';
 import {
@@ -16,6 +16,7 @@ import {
   useMatchingRounds,
 } from '@/features/matching-schedule';
 import { useApplicationFeedbackTrigger } from '@/features/user-feedback';
+import { trackEvent } from '@/shared/lib/analytics';
 
 import { getBreadcrumbs } from '../-shared/constants';
 import { useOneLineToast } from '../-shared/useOneLineToast';
@@ -36,6 +37,23 @@ const ChallengerApplications = () => {
     ? toAppliedRoundGroups(applications.data, getOpenRoundIds(rounds.data ?? [], now))
     : [];
 
+  const results = groups.flatMap(({ projects }) => projects.map(({ result }) => result));
+  const resultState = !applications.isSuccess
+    ? null
+    : results.includes('PASSED')
+      ? 'passed'
+      : results.includes('FAILED')
+        ? 'failed'
+        : results.length > 0
+          ? 'waiting'
+          : 'none';
+  const viewTracked = useRef(false);
+  useEffect(() => {
+    if (viewTracked.current || resultState === null) return;
+    viewTracked.current = true;
+    trackEvent('my_application_view', { result_state: resultState });
+  }, [resultState]);
+
   // 1차 매칭 기간 이후(매칭 기간이거나 2차 이상의 지원 기간)면 팀원 구성에서 파트별 매칭 진행 안내를 보여줌
   const step = rounds.data ? getMatchingStepFromRounds(rounds.data, now) : null;
   const hasMatchingStarted =
@@ -50,6 +68,7 @@ const ChallengerApplications = () => {
       { projectId, applicationId },
       {
         onSuccess: () => {
+          trackEvent('apply_cancel');
           setSelectedProject(null);
           feedback.afterProjectModalClosed();
           toast.show('프로젝트 지원이 취소되었어요.', { color: 'error' });
@@ -76,25 +95,31 @@ const ChallengerApplications = () => {
       )}
       {applications.isSuccess &&
         (groups.length === 0 ? (
-          <div className="flex w-full max-w-[1152px] flex-col gap-2">
-            <ApplicationListCard />
+          <div className="w-full max-w-[min(1152px,calc(100cqw-64px))] overflow-x-auto overscroll-x-contain">
+            <div className="flex w-[1152px] flex-col gap-2">
+              <ApplicationListCard />
+            </div>
           </div>
         ) : (
-          groups.map(({ roundId, roundName, matchingType, projects }) => (
-            <section key={roundId} className="flex w-full max-w-[962px] flex-col gap-2.5">
-              <h2 className="pl-4 text-heading-4-semibold text-teal-600">{roundName}</h2>
-              <div className="flex flex-col gap-2">
-                {projects.map((project) => (
-                  <ProjectCard
-                    key={project.applicationId ?? project.projectId}
-                    project={project}
-                    showResult={matchingType === 'REGULAR'}
-                    onClick={() => setSelectedProject(project)}
-                  />
-                ))}
-              </div>
-            </section>
-          ))
+          <div className="w-full max-w-[min(962px,calc(100cqw-64px))] overflow-x-auto overscroll-x-contain">
+            <div className="flex w-[962px] flex-col gap-8">
+              {groups.map(({ roundId, roundName, matchingType, projects }) => (
+                <section key={roundId} className="flex w-full flex-col gap-2.5">
+                  <h2 className="pl-4 text-heading-4-semibold text-teal-600">{roundName}</h2>
+                  <div className="flex flex-col gap-2">
+                    {projects.map((project) => (
+                      <ProjectCard
+                        key={project.applicationId ?? project.projectId}
+                        project={project}
+                        showResult={matchingType === 'REGULAR'}
+                        onClick={() => setSelectedProject(project)}
+                      />
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+          </div>
         ))}
       <AppliedProjectModal
         // 카드마다 상세 → 지원서 단계를 처음부터 시작하도록 새로 그림

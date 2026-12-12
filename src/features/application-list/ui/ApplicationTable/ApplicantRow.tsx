@@ -52,7 +52,7 @@ const ApplicantRow = ({
 }: ApplicantRowProps) => {
   const statusTag = APPLICANT_STATUS_TAG[status];
   // 피그마 지원자 목록 Table: 기본(흰 배경) / hover(회색 배경)
-  // 열은 피그마 폭을 기본으로 화면 폭에 맞춰 같은 비율로 늘고 줄어듦
+  // 열은 피그마 고정 폭
   return (
     <li
       {...(onApplicantClick && {
@@ -65,21 +65,21 @@ const ApplicantRow = ({
           onApplicantClick();
         },
       })}
-      className={`flex h-[68px] w-full items-center border-b border-teal-grey-100/60 bg-white pr-16 pl-[120px] hover:bg-teal-grey-75 ${
-        onApplicantClick ? 'cursor-pointer' : ''
+      className={`flex h-[68px] w-full items-center border-b border-teal-grey-100/60 bg-white pr-16 pl-[160px] ${
+        onApplicantClick ? 'cursor-pointer hover:bg-teal-grey-75' : ''
       }`}
     >
-      <p className="flex h-[50px] min-w-14 flex-[1_1_74px] items-center justify-center text-body-2-medium whitespace-nowrap text-teal-grey-800">
+      <p className="flex h-[50px] w-[74px] shrink-0 items-center justify-center text-body-2-medium whitespace-nowrap text-teal-grey-800">
         {round}차
       </p>
-      <div className="flex min-w-20 flex-[1_1_122px] px-2.5">
+      <div className="flex w-[97px] shrink-0 px-2.5">
         <PartTag part={part} size="md" />
       </div>
-      <p className="flex min-w-[140px] flex-[1_1_200px] flex-col gap-0.5 px-3.5 whitespace-nowrap">
+      <p className="flex w-[180px] shrink-0 flex-col gap-0.5 px-3.5 whitespace-nowrap">
         <span className="text-body-3-medium text-teal-grey-800">{challengerName}</span>
         <span className="text-caption-3-regular text-teal-grey-500">{schoolName}</span>
       </p>
-      <div className="flex min-w-24 flex-[1_1_136px] justify-center px-2.5">
+      <div className="flex w-[100px] shrink-0 px-2.5">
         {!statusHidden && <StatusTag color={statusTag.color}>{statusTag.label}</StatusTag>}
       </div>
       <DateTimeCell iso={appliedAt} label="지원" />

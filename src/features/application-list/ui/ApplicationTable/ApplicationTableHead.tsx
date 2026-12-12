@@ -5,10 +5,10 @@ import { COLUMN_CLASS, RECRUIT_COLUMNS, RECRUIT_GROUP_CLASS } from './columns';
 const ApplicationTableHead = () => (
   <div className="flex h-10 w-full items-center gap-3 rounded-t-xl bg-teal-100 py-1.5 pr-[22px] pl-2.5 text-body-3-medium whitespace-nowrap text-teal-grey-900">
     <div className="flex min-w-0 flex-1 items-center">
-      <p className={`text-center ${COLUMN_CLASS.project}`}>프로젝트</p>
+      <p className={`pr-4 pl-9 ${COLUMN_CLASS.project}`}>프로젝트</p>
       <p className={`px-4 ${COLUMN_CLASS.part}`}>파트</p>
       <p className={`pl-4 ${COLUMN_CLASS.challenger}`}>챌린저</p>
-      <p className={`px-2.5 text-center ${COLUMN_CLASS.status}`}>상태</p>
+      <p className={`px-[26px] ${COLUMN_CLASS.status}`}>상태</p>
       <div className={`text-center ${RECRUIT_GROUP_CLASS}`}>
         {RECRUIT_COLUMNS.map(({ part, label, width }) => (
           <p key={part} className={width}>

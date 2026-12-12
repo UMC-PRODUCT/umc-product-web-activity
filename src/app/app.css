@@ -13,7 +13,9 @@
   --color-primary-500: #3b82f6;
   /* 디자인 시스템이 불러오는 글꼴 이름은 'Pretendard Variable' */
   --font-sans: var(--umc-font-family-brand);
-  --breakpoint-3xl: 1920px;
+  /* 기본 브레이크포인트(sm~2xl)와 같은 rem 단위여야 Tailwind가 크기 순으로 정렬함. px이면 md: 등보다 앞에 놓여 덮어쓰기에 짐 */
+  --breakpoint-3xl: 120rem; /* 1920px */
+  --breakpoint-wide: 90rem; /* 1440px */
 }
 
 @layer base {
@@ -35,6 +37,10 @@
 /* 디자인 시스템 Tooltip은 className을 못 받아서, 줄바꿈을 직접 정한 문구는 표식 클래스로 최대 너비(240px)를 풂 */
 .umc-tooltip__positioner:has(.tooltip-nowrap) {
   --umc-tooltip-max-width: none;
+}
+
+.umc-tooltip__positioner:has(.tooltip-open-new) {
+  translate: -16px 0;
 }
 
 /* 계정 설정 화면이 없어서 프로필 메뉴의 '계정 설정'을 숨김. 디자인 시스템 메뉴에 항목을 끄는 옵션이 없어서 로그아웃(danger)만 남김 */
@@ -84,4 +90,38 @@
   white-space: pre-wrap;
   overflow-wrap: break-word;
   field-sizing: content;
+}
+
+/* 피그마 Web/Header/Mobile 펼친 메뉴: 메뉴 항목과 그 아래 '문의사항'이 같은 간격(8px). 디자인 시스템 기본값은 메뉴와 액션 사이 16px */
+.umc-header-mobile__menu {
+  gap: var(--umc-spacing-gap-8);
+}
+
+/* 헤더 라이트 ↔ 다크 모드 디졸브 */
+.umc-header-desktop {
+  transition:
+    background-color 0.4s ease,
+    box-shadow 0.4s ease;
+}
+
+.umc-header-desktop__nav-list {
+  transition:
+    background-color 0.4s ease,
+    box-shadow 0.4s ease,
+    backdrop-filter 0.4s ease;
+}
+
+.umc-header-desktop__nav-link {
+  transition:
+    background-color 0.4s ease,
+    color 0.4s ease,
+    box-shadow 0.4s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .umc-header-desktop,
+  .umc-header-desktop__nav-list,
+  .umc-header-desktop__nav-link {
+    transition: none;
+  }
 }

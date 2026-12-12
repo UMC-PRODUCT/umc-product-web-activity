@@ -13,10 +13,11 @@ import { Route as IndexRouteImport } from './index'
 import { Route as DemoDayRouteRouteImport } from './demo-day/route'
 import { Route as GuideRouteImport } from './guide'
 import { Route as LoginRouteImport } from './login'
-import { Route as ProjectsRouteImport } from './projects'
 import { Route as AuthCallbackRouteImport } from './auth/callback'
 import { Route as DemoDayIndexRouteImport } from './demo-day/index'
 import { Route as DemoDayProjectSettingsRouteRouteImport } from './demo-day/project-settings/route'
+import { Route as ProjectsIndexRouteImport } from './projects/index'
+import { Route as ProjectsProjectIdRouteImport } from './projects/$projectId'
 import { Route as DemoDayProjectSettingsNoticeRouteRouteImport } from './demo-day/project-settings/notice/route'
 import { Route as DemoDayProjectSettingsProjectsRouteRouteImport } from './demo-day/project-settings/projects/route'
 import { Route as DemoDayProjectSettingsQuotaRouteImport } from './demo-day/project-settings/quota'
@@ -54,11 +55,6 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ProjectsRoute = ProjectsRouteImport.update({
-  id: '/projects',
-  path: '/projects',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AuthCallbackRoute = AuthCallbackRouteImport.update({
   id: '/auth/callback',
   path: '/auth/callback',
@@ -75,6 +71,16 @@ const DemoDayProjectSettingsRouteRoute =
     path: '/project-settings',
     getParentRoute: () => DemoDayRouteRoute,
   } as any)
+const ProjectsIndexRoute = ProjectsIndexRouteImport.update({
+  id: '/projects/',
+  path: '/projects/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProjectsProjectIdRoute = ProjectsProjectIdRouteImport.update({
+  id: '/projects/$projectId',
+  path: '/projects/$projectId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DemoDayProjectSettingsNoticeRouteRoute =
   DemoDayProjectSettingsNoticeRouteRouteImport.update({
     id: '/notice',
@@ -177,10 +183,11 @@ export interface FileRoutesByFullPath {
   '/demo-day': typeof DemoDayRouteRouteWithChildren
   '/guide': typeof GuideRoute
   '/login': typeof LoginRoute
-  '/projects': typeof ProjectsRoute
   '/demo-day/project-settings': typeof DemoDayProjectSettingsRouteRouteWithChildren
   '/auth/callback': typeof AuthCallbackRoute
+  '/projects/$projectId': typeof ProjectsProjectIdRoute
   '/demo-day/': typeof DemoDayIndexRoute
+  '/projects/': typeof ProjectsIndexRoute
   '/demo-day/project-settings/notice': typeof DemoDayProjectSettingsNoticeRouteRouteWithChildren
   '/demo-day/project-settings/projects': typeof DemoDayProjectSettingsProjectsRouteRouteWithChildren
   '/demo-day/team-matching/notice': typeof DemoDayTeamMatchingNoticeRouteRouteWithChildren
@@ -202,10 +209,11 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/guide': typeof GuideRoute
   '/login': typeof LoginRoute
-  '/projects': typeof ProjectsRoute
   '/demo-day/project-settings': typeof DemoDayProjectSettingsRouteRouteWithChildren
   '/auth/callback': typeof AuthCallbackRoute
+  '/projects/$projectId': typeof ProjectsProjectIdRoute
   '/demo-day': typeof DemoDayIndexRoute
+  '/projects': typeof ProjectsIndexRoute
   '/demo-day/project-settings/quota': typeof DemoDayProjectSettingsQuotaRoute
   '/demo-day/project-settings/rounds': typeof DemoDayProjectSettingsRoundsRoute
   '/demo-day/team-matching/applications': typeof DemoDayTeamMatchingApplicationsRoute
@@ -226,10 +234,11 @@ export interface FileRoutesById {
   '/demo-day': typeof DemoDayRouteRouteWithChildren
   '/guide': typeof GuideRoute
   '/login': typeof LoginRoute
-  '/projects': typeof ProjectsRoute
   '/demo-day/project-settings': typeof DemoDayProjectSettingsRouteRouteWithChildren
   '/auth/callback': typeof AuthCallbackRoute
+  '/projects/$projectId': typeof ProjectsProjectIdRoute
   '/demo-day/': typeof DemoDayIndexRoute
+  '/projects/': typeof ProjectsIndexRoute
   '/demo-day/project-settings/notice': typeof DemoDayProjectSettingsNoticeRouteRouteWithChildren
   '/demo-day/project-settings/projects': typeof DemoDayProjectSettingsProjectsRouteRouteWithChildren
   '/demo-day/team-matching/notice': typeof DemoDayTeamMatchingNoticeRouteRouteWithChildren
@@ -254,10 +263,11 @@ export interface FileRouteTypes {
     | '/demo-day'
     | '/guide'
     | '/login'
-    | '/projects'
     | '/demo-day/project-settings'
     | '/auth/callback'
+    | '/projects/$projectId'
     | '/demo-day/'
+    | '/projects/'
     | '/demo-day/project-settings/notice'
     | '/demo-day/project-settings/projects'
     | '/demo-day/team-matching/notice'
@@ -279,10 +289,11 @@ export interface FileRouteTypes {
     | '/'
     | '/guide'
     | '/login'
-    | '/projects'
     | '/demo-day/project-settings'
     | '/auth/callback'
+    | '/projects/$projectId'
     | '/demo-day'
+    | '/projects'
     | '/demo-day/project-settings/quota'
     | '/demo-day/project-settings/rounds'
     | '/demo-day/team-matching/applications'
@@ -302,10 +313,11 @@ export interface FileRouteTypes {
     | '/demo-day'
     | '/guide'
     | '/login'
-    | '/projects'
     | '/demo-day/project-settings'
     | '/auth/callback'
+    | '/projects/$projectId'
     | '/demo-day/'
+    | '/projects/'
     | '/demo-day/project-settings/notice'
     | '/demo-day/project-settings/projects'
     | '/demo-day/team-matching/notice'
@@ -329,8 +341,9 @@ export interface RootRouteChildren {
   DemoDayRouteRoute: typeof DemoDayRouteRouteWithChildren
   GuideRoute: typeof GuideRoute
   LoginRoute: typeof LoginRoute
-  ProjectsRoute: typeof ProjectsRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
+  ProjectsProjectIdRoute: typeof ProjectsProjectIdRoute
+  ProjectsIndexRoute: typeof ProjectsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -363,13 +376,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/projects': {
-      id: '/projects'
-      path: '/projects'
-      fullPath: '/projects'
-      preLoaderRoute: typeof ProjectsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/auth/callback': {
       id: '/auth/callback'
       path: '/auth/callback'
@@ -390,6 +396,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/demo-day/project-settings'
       preLoaderRoute: typeof DemoDayProjectSettingsRouteRouteImport
       parentRoute: typeof DemoDayRouteRoute
+    }
+    '/projects/': {
+      id: '/projects/'
+      path: '/projects'
+      fullPath: '/projects/'
+      preLoaderRoute: typeof ProjectsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/projects/$projectId': {
+      id: '/projects/$projectId'
+      path: '/projects/$projectId'
+      fullPath: '/projects/$projectId'
+      preLoaderRoute: typeof ProjectsProjectIdRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/demo-day/project-settings/notice': {
       id: '/demo-day/project-settings/notice'
@@ -627,8 +647,9 @@ const rootRouteChildren: RootRouteChildren = {
   DemoDayRouteRoute: DemoDayRouteRouteWithChildren,
   GuideRoute: GuideRoute,
   LoginRoute: LoginRoute,
-  ProjectsRoute: ProjectsRoute,
   AuthCallbackRoute: AuthCallbackRoute,
+  ProjectsProjectIdRoute: ProjectsProjectIdRoute,
+  ProjectsIndexRoute: ProjectsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

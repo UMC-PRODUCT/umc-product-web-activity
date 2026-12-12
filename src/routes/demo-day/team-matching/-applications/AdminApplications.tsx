@@ -11,6 +11,7 @@ import {
   type ProjectApplicationGroup,
   toProjectsQuery,
   useApplicationProjects,
+  useProjectApplicants,
   useProjectsApplicants,
   useProjectsCoPms,
 } from '@/features/application-list';
@@ -24,8 +25,10 @@ import {
   toTotalApplicants,
   useApplicationStatistics,
 } from '@/features/application-stats';
+import { useProjectDetail } from '@/features/applications';
 import { BLOCKED_CHAPTER_MESSAGE, ServerChapterSelect } from '@/features/chapter-select';
 import { toSchoolMatchedCounts, useChapterMatchingStatistics } from '@/features/matching-status';
+import { trackEvent } from '@/shared/lib/analytics';
 import { useDebouncedValue } from '@/shared/lib/useDebouncedValue';
 import { FilterDropdownGroup } from '@/widgets/filterDropdownGroup';
 import { SearchBar } from '@/widgets/searchBar';
@@ -42,7 +45,17 @@ import { useMatchingPeriodAccess } from './useMatchingPeriodAccess';
 const SEARCH_DEBOUNCE = { delay: 300, maxWait: 1000 };
 
 // 어드민 뷰: 지부별 지원 통계 + 전체 프로젝트 지원 목록
-const AdminApplications = ({ initialChapterId }: { initialChapterId?: number }) => {
+type OpenedApplicant = { projectId: number; applicantId: string };
+
+type AdminApplicationsProps = {
+  initialChapterId?: number;
+  initialOpenedApplicant?: OpenedApplicant | null;
+};
+
+const AdminApplications = ({
+  initialChapterId,
+  initialOpenedApplicant = null,
+}: AdminApplicationsProps) => {
   const { role, gisuId, serverChapterId: ownChapterId } = useSessionStore((state) => state.session);
   const ownChapterOnly = getChapterScope(role) === 'OWN' && role !== 'CHAPTER_ADMIN';
   // 권한표: 중앙운영진 · 학교회장단 · 학교운영진은 지원 시트까지만
@@ -75,10 +88,9 @@ const AdminApplications = ({ initialChapterId }: { initialChapterId?: number }) 
   const [filters, setFilters] = useState(INITIAL_APPLICATION_FILTERS);
   const [page, setPage] = useState(1);
   const [selectedProjectId, setSelectedProjectId] = useState<number | null>(null);
-  const [openedApplicant, setOpenedApplicant] = useState<{
-    projectId: number;
-    applicantId: string;
-  } | null>(null);
+  const [openedApplicant, setOpenedApplicant] = useState<OpenedApplicant | null>(
+    initialOpenedApplicant,
+  );
 
   // 학교 필터는 고른 지부 소속 학교 (값은 학교 ID)
   const filterDropdowns = APPLICATION_FILTERS.map((filter) =>
@@ -103,9 +115,18 @@ const AdminApplications = ({ initialChapterId }: { initialChapterId?: number }) 
   const rowProjectIds = rows.map(({ projectId }) => projectId);
   const applicants = useProjectsApplicants(rowProjectIds);
   const coPms = useProjectsCoPms(rowProjectIds);
+  const outsideProjectId =
+    openedApplicant && projects.isSuccess && !rowProjectIds.includes(openedApplicant.projectId)
+      ? openedApplicant.projectId
+      : null;
+  const outsideApplicants = useProjectApplicants(outsideProjectId);
+  const { data: outsideProject } = useProjectDetail(outsideProjectId);
   // 배정 상태 변경 (서버 권한 기준: 지부장 · 학교 운영진은 조회만)
-  const statusControl = useApplicantStatusControl(chapterId, rowProjectIds);
-  const { isModalLocked, isCurrentRound, isResultPublished } = useMatchingPeriodAccess(chapterId);
+  const statusControl = useApplicantStatusControl(
+    chapterId,
+    outsideProjectId === null ? rowProjectIds : [...rowProjectIds, outsideProjectId],
+  );
+  const { isModalLocked, canOpenApplicant, isResultPublished } = useMatchingPeriodAccess(chapterId);
   const hidesUnpublishedResult = !canOpenProject || !canManageChapter;
 
   // 프로젝트 줄 + 지원자. 차수 필터는 지원자만 거름 (고른 차수가 없으면 전체)
@@ -121,8 +142,18 @@ const AdminApplications = ({ initialChapterId }: { initialChapterId?: number }) 
   const openedGroup = openedApplicant
     ? groups.find(({ project }) => project.projectId === openedApplicant.projectId)
     : undefined;
+  const openedProject =
+    openedGroup?.project ??
+    (outsideProjectId !== null && outsideProject
+      ? {
+          projectId: outsideProjectId,
+          projectName: outsideProject.projectName,
+          challengerName: outsideProject.pmName,
+          schoolName: outsideProject.pmSchoolName,
+        }
+      : undefined);
   const openedApplicantRow =
-    openedGroup?.applicants.find(
+    (openedGroup?.applicants ?? outsideApplicants.data ?? []).find(
       ({ applicantId }) => applicantId === openedApplicant?.applicantId,
     ) ?? null;
   const canOpenApplication = canReadApplication && canManageChapter && !isModalLocked;
@@ -160,148 +191,151 @@ const AdminApplications = ({ initialChapterId }: { initialChapterId?: number }) 
         title="지원 현황"
         description="프로젝트별 지원 내역과 지원 현황을 확인하고 관리할 수 있어요."
       />
-      <div className="flex w-full max-w-[1060px] flex-col gap-8">
-        {/* 기수 · 지부를 모르면 아무 요청도 하지 않아 화면이 비므로 이유를 보여 줌 */}
-        {/* TODO: 안내 화면이 피그마에 나오면 교체 */}
-        {gisuId === null && (
-          <p role="alert" className="text-body-3-medium text-red-500">
-            내 정보에 현재 기수가 없어서 지원 현황을 불러올 수 없어요. 이번 기수 챌린저 · 운영진
-            계정인지 확인해 주세요.
-          </p>
-        )}
-        {chaptersLoaded && chapterId === null && (
-          <p role="alert" className="text-body-3-medium text-red-500">
-            {ownChapterOnly
-              ? '내 정보에 소속 지부가 없어서 지원 현황을 불러올 수 없어요.'
-              : '이번 기수에 등록된 지부가 없어요.'}
-          </p>
-        )}
-        <ServerChapterSelect
-          chapters={chapters}
-          value={chapterId}
-          onValueChange={handleChapterChange}
-          selectableChapterId={ownChapterOnly ? ownChapterId : undefined}
-          onBlockedSelect={() => toast.show(BLOCKED_CHAPTER_MESSAGE, { color: 'error' })}
-        />
+      <div className="w-full max-w-[min(1060px,calc(100cqw-64px))] overflow-x-auto overscroll-x-contain">
+        <div className="flex w-[1060px] flex-col gap-8">
+          {/* 기수 · 지부를 모르면 아무 요청도 하지 않아 화면이 비므로 이유를 보여 줌 */}
+          {/* TODO: 안내 화면이 피그마에 나오면 교체 */}
+          {gisuId === null && (
+            <p role="alert" className="text-body-3-medium text-red-500">
+              내 정보에 현재 기수가 없어서 지원 현황을 불러올 수 없어요. 이번 기수 챌린저 · 운영진
+              계정인지 확인해 주세요.
+            </p>
+          )}
+          {chaptersLoaded && chapterId === null && (
+            <p role="alert" className="text-body-3-medium text-red-500">
+              {ownChapterOnly
+                ? '내 정보에 소속 지부가 없어서 지원 현황을 불러올 수 없어요.'
+                : '이번 기수에 등록된 지부가 없어요.'}
+            </p>
+          )}
+          <ServerChapterSelect
+            chapters={chapters}
+            value={chapterId}
+            onValueChange={handleChapterChange}
+            selectableChapterId={ownChapterOnly ? ownChapterId : undefined}
+            onBlockedSelect={() => {
+              trackEvent('permission_blocked', { screen: 'applications' });
+              toast.show(BLOCKED_CHAPTER_MESSAGE, { color: 'error' });
+            }}
+          />
 
-        <div className="flex w-full flex-col gap-16">
-          <section className="flex w-full flex-col gap-4">
-            <SectionHeader
-              number="01"
-              title="지원 통계"
-              // 마지막으로 불러온 시각. 불러오지 못했을 때도 마지막 요청 시각을 보여 줌
-              slot={
-                <UpdatedAtCaption
-                  updatedAt={Math.max(statistics.dataUpdatedAt, statistics.errorUpdatedAt)}
-                />
-              }
-            />
-            {/* TODO: 불러오기 실패 화면이 피그마에 나오면 교체 */}
-            {statistics.isError && (
-              <p role="alert" className="text-body-3-medium text-red-500">
-                지원 통계를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.
-              </p>
-            )}
-            {/* 처음 불러오는 동안은 0명 · 빈 차트가 잠깐 보이지 않도록 그리지 않음 */}
-            {statistics.data && (
-              <div className="flex w-full flex-col gap-4">
-                {/* 피그마: N차 매칭 지원 현황 572px + 총원 474px, 사이 16px */}
-                <div className="flex w-full items-stretch gap-4">
-                  <div className="w-[572px] shrink-0">
-                    <RoundProgressCard
-                      {...toRoundProgress(statistics.data, current.type, current.round)}
-                    />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <TotalApplicantsCard
-                      {...toTotalApplicants(
-                        statistics.data,
-                        current.type,
-                        current.round,
-                        schoolMatched,
-                      )}
-                    />
-                  </div>
-                </div>
-                <ProjectApplicationsChart projects={toProjectApplications(statistics.data)} />
-              </div>
-            )}
-          </section>
-
-          {/* 지원자 목록을 볼 수 있는 역할만 (권한표: getApplicationsAccess) */}
-          {canReadApplicants && (
+          <div className="flex w-full flex-col gap-16">
             <section className="flex w-full flex-col gap-4">
               <SectionHeader
-                number="02"
-                title="지원자 목록"
-                // 프로젝트 줄 · 지원자 중 더 늦게 불러온 시각 (불러오지 못했으면 마지막 요청 시각)
+                number="01"
+                title="지원 통계"
+                // 마지막으로 불러온 시각. 불러오지 못했을 때도 마지막 요청 시각을 보여 줌
                 slot={
                   <UpdatedAtCaption
-                    updatedAt={Math.max(
-                      projects.dataUpdatedAt,
-                      projects.errorUpdatedAt,
-                      applicants.dataUpdatedAt,
-                      applicants.errorUpdatedAt,
-                    )}
+                    updatedAt={Math.max(statistics.dataUpdatedAt, statistics.errorUpdatedAt)}
                   />
                 }
               />
-              <div className="flex w-full flex-col gap-5">
-                <div className="flex w-full items-start justify-between gap-4">
-                  <SearchBar
-                    value={keyword}
-                    onValueChange={handleKeywordChange}
-                    placeholder="{프로젝트 명}으로 검색하세요"
-                    className="w-[456px]"
-                  />
-                  <FilterDropdownGroup
-                    filters={filterDropdowns}
-                    keys={['school', 'part', 'round', 'recruitStatus']}
-                    values={filters}
-                    onValueChange={handleFilterChange}
-                  />
+              {/* TODO: 불러오기 실패 화면이 피그마에 나오면 교체 */}
+              {statistics.isError && (
+                <p role="alert" className="text-body-3-medium text-red-500">
+                  지원 통계를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.
+                </p>
+              )}
+              {/* 처음 불러오는 동안은 0명 · 빈 차트가 잠깐 보이지 않도록 그리지 않음 */}
+              {statistics.data && (
+                <div className="flex w-full flex-col gap-4">
+                  {/* 피그마: N차 매칭 지원 현황 572px + 총원 474px, 사이 16px */}
+                  <div className="flex w-full items-stretch gap-4">
+                    <div className="w-[572px] shrink-0">
+                      <RoundProgressCard
+                        {...toRoundProgress(statistics.data, current.type, current.round)}
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <TotalApplicantsCard
+                        {...toTotalApplicants(
+                          statistics.data,
+                          current.type,
+                          current.round,
+                          schoolMatched,
+                        )}
+                      />
+                    </div>
+                  </div>
+                  <ProjectApplicationsChart projects={toProjectApplications(statistics.data)} />
                 </div>
-                {/* TODO: 불러오기 실패 화면이 피그마에 나오면 교체 */}
-                {(chaptersError || projects.isError || applicants.isError) && (
-                  <p role="alert" className="text-body-3-medium text-red-500">
-                    지원자 목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.
-                  </p>
-                )}
-                {/* 처음 불러오는 동안은 빈 목록 문구가 잠깐 보이지 않도록 그리지 않음 */}
-                {projects.data && (
-                  <ApplicationTable
-                    view="ADMIN"
-                    // 반응형 없음: 표는 피그마 폭(1060) 그대로 두고, 화면에 보이는 폭(좌우 여백 32씩 제외)보다 넓으면 가로 스크롤
-                    className="max-w-[calc(100cqw-64px)]"
-                    contentClassName="min-w-[1060px]"
-                    groups={groups}
-                    canSeeStatus={(applicant) =>
-                      !hidesUnpublishedResult || isResultPublished(applicant)
-                    }
-                    // 지원서 모달을 열 수 없는 역할은 프로젝트명이 링크가 아님
-                    onProjectClick={
-                      canOpenProject && canManageChapter && !isModalLocked
-                        ? ({ project }) => setSelectedProjectId(project.projectId)
-                        : undefined
-                    }
-                    onApplicantClick={
-                      canOpenApplication
-                        ? ({ project }, { applicantId }) =>
-                            setOpenedApplicant({ projectId: project.projectId, applicantId })
-                        : undefined
-                    }
-                    canOpenApplicant={isCurrentRound}
-                  />
-                )}
-              </div>
-              <Pagination
-                page={page}
-                totalPages={projects.data?.totalPages ?? 1}
-                onPageChange={setPage}
-                className="mt-6 self-center"
-              />
+              )}
             </section>
-          )}
+
+            {/* 지원자 목록을 볼 수 있는 역할만 (권한표: getApplicationsAccess) */}
+            {canReadApplicants && (
+              <section className="flex w-full flex-col gap-4">
+                <SectionHeader
+                  number="02"
+                  title="지원자 목록"
+                  // 프로젝트 줄 · 지원자 중 더 늦게 불러온 시각 (불러오지 못했으면 마지막 요청 시각)
+                  slot={
+                    <UpdatedAtCaption
+                      updatedAt={Math.max(
+                        projects.dataUpdatedAt,
+                        projects.errorUpdatedAt,
+                        applicants.dataUpdatedAt,
+                        applicants.errorUpdatedAt,
+                      )}
+                    />
+                  }
+                />
+                <div className="flex w-full flex-col gap-5">
+                  <div className="flex w-full items-start justify-between gap-4">
+                    <SearchBar
+                      value={keyword}
+                      onValueChange={handleKeywordChange}
+                      placeholder="{프로젝트 명}으로 검색하세요"
+                      className="w-[456px]"
+                    />
+                    <FilterDropdownGroup
+                      filters={filterDropdowns}
+                      keys={['school', 'part', 'round', 'recruitStatus']}
+                      values={filters}
+                      onValueChange={handleFilterChange}
+                    />
+                  </div>
+                  {/* TODO: 불러오기 실패 화면이 피그마에 나오면 교체 */}
+                  {(chaptersError || projects.isError || applicants.isError) && (
+                    <p role="alert" className="text-body-3-medium text-red-500">
+                      지원자 목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.
+                    </p>
+                  )}
+                  {/* 처음 불러오는 동안은 빈 목록 문구가 잠깐 보이지 않도록 그리지 않음 */}
+                  {projects.data && (
+                    <ApplicationTable
+                      view="ADMIN"
+                      contentClassName="min-w-[1060px]"
+                      groups={groups}
+                      canSeeStatus={(applicant) =>
+                        !hidesUnpublishedResult || isResultPublished(applicant)
+                      }
+                      // 지원서 모달을 열 수 없는 역할은 프로젝트명이 링크가 아님
+                      onProjectClick={
+                        canOpenProject && canManageChapter && !isModalLocked
+                          ? ({ project }) => setSelectedProjectId(project.projectId)
+                          : undefined
+                      }
+                      onApplicantClick={
+                        canOpenApplication
+                          ? ({ project }, { applicantId }) =>
+                              setOpenedApplicant({ projectId: project.projectId, applicantId })
+                          : undefined
+                      }
+                      canOpenApplicant={canOpenApplicant}
+                    />
+                  )}
+                </div>
+                <Pagination
+                  page={page}
+                  totalPages={projects.data?.totalPages ?? 1}
+                  onPageChange={setPage}
+                  className="mt-6 self-center"
+                />
+              </section>
+            )}
+          </div>
         </div>
       </div>
       <ProjectApplicantsModal
@@ -316,21 +350,35 @@ const AdminApplications = ({ initialChapterId }: { initialChapterId?: number }) 
             ? statusControl.canChangeStatus(selectedGroup.project.projectId)
             : undefined
         }
+        isDecisionClosed={
+          selectedGroup && canManageChapter
+            ? statusControl.isDecisionClosed(selectedGroup.project.projectId)
+            : undefined
+        }
+        onClosedStatusClick={statusControl.showDecisionClosedToast}
         isUpdatingStatus={statusControl.isUpdating}
         canReadApplication={canReadApplication && canManageChapter}
-        canOpenApplicant={isCurrentRound}
+        canOpenApplicant={canOpenApplicant}
       />
-      {openedGroup && (
+      {openedProject && canOpenApplication && (
         <ApplicantApplicationModal
-          project={openedGroup.project}
+          project={openedProject}
           applicant={openedApplicantRow}
+          chapterId={chapterId}
           chapterName={chapterName}
           onClose={() => setOpenedApplicant(null)}
-          onStatusChange={statusControl.changeStatus(openedGroup.project.projectId)}
+          onStatusChange={statusControl.changeStatus(openedProject.projectId)}
           canChangeStatus={
             openedApplicantRow !== null &&
             canManageChapter &&
-            statusControl.canChangeStatus(openedGroup.project.projectId)(openedApplicantRow)
+            statusControl.canChangeStatus(openedProject.projectId)(openedApplicantRow)
+          }
+          onClosedStatusClick={
+            openedApplicantRow !== null &&
+            canManageChapter &&
+            statusControl.isDecisionClosed(openedProject.projectId)(openedApplicantRow)
+              ? statusControl.showDecisionClosedToast
+              : undefined
           }
           isUpdatingStatus={statusControl.isUpdating}
         />
