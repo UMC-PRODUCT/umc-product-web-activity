@@ -336,6 +336,7 @@ const ProjectsPage = ({ initialChapterId, onChapterChange }: ProjectsPageProps) 
                                 isBeforeStart={isBeforeStart}
                                 isApplicationPeriod={isApplicationPeriod}
                                 onCardClick={() => openProjectCard(project)}
+                                onCardClick={() => setSelectedProject(project)}
                                 onViewApplications={() =>
                                   navigate({
                                     to: '/demo-day/team-matching/applications',
@@ -352,6 +353,13 @@ const ProjectsPage = ({ initialChapterId, onChapterChange }: ProjectsPageProps) 
                                     search: { status: project.status },
                                   });
                                 }}
+                                onManageApproval={() =>
+                                  navigate({
+                                    to: '/demo-day/project-settings/projects/$projectId',
+                                    params: { projectId: project.projectId },
+                                    search: { status: project.status },
+                                  })
+                                }
                                 onDelete={() => setDeleteTarget(project)}
                               />
                             </li>
@@ -371,6 +379,7 @@ const ProjectsPage = ({ initialChapterId, onChapterChange }: ProjectsPageProps) 
                                 isBeforeStart={isBeforeStart}
                                 isApplicationPeriod={isApplicationPeriod}
                                 onCardClick={() => openProjectCard(project)}
+                                onCardClick={() => setSelectedProject(project)}
                                 onViewApplications={() =>
                                   navigate({
                                     to: '/demo-day/team-matching/applications',
@@ -387,6 +396,13 @@ const ProjectsPage = ({ initialChapterId, onChapterChange }: ProjectsPageProps) 
                                     search: { status: project.status },
                                   });
                                 }}
+                                onManageApproval={() =>
+                                  navigate({
+                                    to: '/demo-day/project-settings/projects/$projectId',
+                                    params: { projectId: project.projectId },
+                                    search: { status: project.status },
+                                  })
+                                }
                                 onDelete={() => setDeleteTarget(project)}
                               />
                             </li>
