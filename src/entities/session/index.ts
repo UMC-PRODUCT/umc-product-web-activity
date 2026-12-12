@@ -18,6 +18,7 @@ export {
   getViewOptions,
   type ViewOption,
 } from './lib/access';
+export { toAnalyticsUser } from './lib/toAnalyticsUser';
 export { type ServerSession, toSession } from './lib/toSession';
 export {
   getCanManageNoticeSnapshot,

@@ -12,6 +12,7 @@ export {
   type ApplyFormQuestion,
   type ApplyFormSection,
   EMPTY_ANSWER,
+  findMissingQuestionIndex,
   getCommonSections,
   getPartSections,
   getSortedQuestions,

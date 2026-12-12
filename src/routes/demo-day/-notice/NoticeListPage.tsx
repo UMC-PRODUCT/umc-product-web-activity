@@ -15,6 +15,7 @@ import { canModifyNotice, useSessionStore } from '@/entities/session';
 import { BLOCKED_NOTICE_CHAPTER_MESSAGE, ServerChapterSelect } from '@/features/chapter-select';
 import { NoticeList } from '@/features/notice-list';
 import { NoticeEditForm } from '@/features/notice-write';
+import { trackEvent } from '@/shared/lib/analytics';
 import { DeleteNoticeDialog } from '@/widgets/dialog';
 import { useAppToast } from '@/widgets/toast';
 
@@ -100,9 +101,10 @@ const NoticeListPage = ({
                 }}
                 selectableChapterId={selectableChapterId}
                 // 공지 화면 토스트는 기본이 상단이라, 다른 페이지의 지부 선택처럼 하단에 띄움
-                onBlockedSelect={() =>
-                  toast.showBottom(BLOCKED_NOTICE_CHAPTER_MESSAGE, { color: 'error' })
-                }
+                onBlockedSelect={() => {
+                  trackEvent('permission_blocked', { screen: 'notice' });
+                  toast.showBottom(BLOCKED_NOTICE_CHAPTER_MESSAGE, { color: 'error' });
+                }}
               />
             </div>
             {showWriteButton && (

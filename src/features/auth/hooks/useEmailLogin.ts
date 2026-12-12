@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { getSsoClient } from '@/shared/auth/sso-client';
 import { HOME_PATH } from '@/shared/config/teamMatchingMenu';
+import { trackEvent } from '@/shared/lib/analytics';
 
 type EmailLoginInput = { email: string; password: string; returnTo?: string };
 
@@ -16,5 +17,6 @@ export const useEmailLogin = () => {
       // 이전 계정으로 불러온 데이터(내 정보 · 권한 등)가 남지 않도록 비움
       queryClient.clear();
     },
+    onError: (error) => trackEvent('login_failed', { reason: `email:${error.name}` }),
   });
 };

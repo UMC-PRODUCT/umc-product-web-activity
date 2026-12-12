@@ -24,6 +24,7 @@ import {
 } from '@/features/project-register';
 import { ApiError } from '@/shared/api/client';
 import { toId } from '@/shared/api/toId';
+import { trackEvent } from '@/shared/lib/analytics';
 import { formatPersonName } from '@/shared/lib/formatPersonName';
 import { formatSchoolName } from '@/shared/lib/formatSchoolName';
 import { useAppToast } from '@/widgets/toast';
@@ -50,6 +51,17 @@ const TOAST_MESSAGE = {
 
 const PE_PLATFORM_LABEL: Record<PePlatform, string> = { WEB: 'Web', MOBILE: 'Mobile' };
 
+const getMissingField = (draft: ProjectDraft, isAdmin: boolean) => {
+  if (draft.thumbnail === null && draft.thumbnailUrl === '') return 'banner';
+  if (draft.logo === null && draft.logoUrl === '') return 'profile';
+  if (draft.name.trim() === '') return 'name';
+  if (draft.description.trim() === '') return 'description';
+  if (draft.planUrl.trim() === '') return 'plan_url';
+  if (isAdmin && draft.pmIds.some((id) => id === '')) return 'pm';
+  if (isAdmin && !isRecruitComplete(draft.recruit)) return 'recruit';
+  return 'questions';
+};
+
 type ProjectRegisterPageProps = {
   onComplete: () => void;
   projectId?: number; // 수정 모드: 기존 프로젝트 ID
@@ -72,7 +84,7 @@ const ProjectRegisterPage = ({
   const access = useProjectRegisterAccess();
   const { role, gisuId, serverChapterId } = useSessionStore((state) => state.session);
   const { data: myInfo } = useQuery(myInfoQueryOptions);
-  const { hasDraft, loadDraft } = useMyDraftProject(gisuId);
+  const { hasDraft, isPending: isDraftPending, loadDraft } = useMyDraftProject(gisuId);
   const { mutateAsync: saveProject } = useSaveProject();
   const isEditMode = projectId !== undefined;
   // 임시 저장 상태로 연 프로젝트는 등록(제출)까지 이어서 함. 운영진이 연 승인 대기 프로젝트는 최종 승인까지 이어서 함
@@ -100,6 +112,21 @@ const ProjectRegisterPage = ({
   const [resumeAnswered, setResumeAnswered] = useState(false);
 
   const editInitialized = useRef(false);
+  const formStartTracked = useRef(false);
+
+  const trackFormStart = (isResume: boolean) => {
+    if (formStartTracked.current) return;
+    formStartTracked.current = true;
+    trackEvent('project_form_start', { is_resume: isResume });
+  };
+
+  useEffect(() => {
+    if (isEditMode) {
+      if (status === 'DRAFT') trackFormStart(true);
+      return;
+    }
+    if (!isDraftPending && !hasDraft) trackFormStart(false);
+  });
 
   // 수정 모드: 기존 프로젝트 데이터 로드 후 draft · serverState 초기화 (최초 1회)
   useEffect(() => {
@@ -132,7 +159,7 @@ const ProjectRegisterPage = ({
   // PM은 모집 정보를 입력하지 않으므로 운영진만 확인
   const recruitComplete = !isAdmin || isRecruitComplete(draft.recruit);
 
-  const save = async (submit: boolean, publish = false) => {
+  const save = async (submit: boolean, publish = false, fromSubmit = false) => {
     try {
       await saveProject({
         gisuId,
@@ -143,10 +170,16 @@ const ProjectRegisterPage = ({
         publish,
       });
       setDirty(false);
+      if (isAdmin && isRecruitComplete(draft.recruit)) {
+        trackEvent('to_assign_save', { path: 'project_detail' });
+      }
       // 저장하면 서버에 내 초안이 생겨 초안 조회가 다시 잡히는데, 이건 "이어 쓰기" 질문 대상이 아님 (이미 작성 중인 화면)
       setResumeAnswered(true);
       return true;
     } catch (error) {
+      const reason = error instanceof ApiError ? error.code : 'unknown';
+      if (publish) trackEvent('project_approve_error', { reason });
+      else if (fromSubmit) trackEvent('project_form_error', { field: 'server', reason });
       toast.show(error instanceof ApiError ? error.message : TOAST_MESSAGE.failed, {
         color: 'error',
       });
@@ -159,12 +192,14 @@ const ProjectRegisterPage = ({
     const saved = await save(false);
     setDraftSaving(false);
     if (!saved) return;
+    trackEvent('project_draft_save');
     toast.show(TOAST_MESSAGE.draftSaved);
     onSaved?.();
   };
 
   const handleResume = async () => {
     setResumeAnswered(true);
+    trackFormStart(true);
     try {
       const loaded = await loadDraft();
       if (!loaded) return;
@@ -202,11 +237,18 @@ const ProjectRegisterPage = ({
     setStep((prev) => (prev === RECRUIT_STEP + 1 && !isAdmin ? 1 : prev - 1));
 
   const handleSubmit = async () => {
+    const isApproving = isEditMode && isAdmin && status === 'PENDING';
+    const trackFormError = (field: string) =>
+      isApproving
+        ? trackEvent('project_approve_error', { reason: `required:${field}` })
+        : trackEvent('project_form_error', { field, reason: 'required' });
     if (!basicComplete || !recruitComplete) {
+      trackFormError(getMissingField(draft, isAdmin));
       toast.show(TOAST_MESSAGE.incomplete, { color: 'error' });
       return;
     }
     if (!isQuestionsComplete(draft)) {
+      trackFormError('questions');
       toast.show(TOAST_MESSAGE.sectionIncomplete, { color: 'error' });
       return;
     }
@@ -214,9 +256,10 @@ const ProjectRegisterPage = ({
     // 수정 모드: 이미 제출된 프로젝트는 업데이트만 (재제출 금지). 임시 저장 상태로 연 프로젝트만 제출하고, 승인 대기 프로젝트는 운영진만 승인
     const shouldSubmit = !isEditMode || status === 'DRAFT';
     const shouldPublish = isEditMode && isAdmin && status === 'PENDING';
-    const submitted = await save(shouldSubmit, shouldPublish);
+    const submitted = await save(shouldSubmit, shouldPublish, true);
     setSubmitting(false);
     if (!submitted) return;
+    if (shouldSubmit) trackEvent('project_form_submit');
     toast.show(
       shouldSubmit || shouldPublish ? TOAST_MESSAGE.registered : '프로젝트가 수정되었어요',
     );
@@ -263,10 +306,14 @@ const ProjectRegisterPage = ({
               onChange={updateDraft}
               pmCandidates={isAdmin ? pmCandidates : null}
               myPmLabel={myPmLabel}
-              onThumbnailReject={() =>
-                toast.show(TOAST_MESSAGE.thumbnailRejected, { color: 'error' })
-              }
-              onLogoReject={() => toast.show(TOAST_MESSAGE.logoRejected, { color: 'error' })}
+              onThumbnailReject={({ reason }) => {
+                trackEvent('image_upload_failed', { reason });
+                toast.show(TOAST_MESSAGE.thumbnailRejected, { color: 'error' });
+              }}
+              onLogoReject={({ reason }) => {
+                trackEvent('image_upload_failed', { reason });
+                toast.show(TOAST_MESSAGE.logoRejected, { color: 'error' });
+              }}
             />
           )}
           {step === 2 && (
@@ -337,7 +384,10 @@ const ProjectRegisterPage = ({
         title="임시 저장된 프로젝트를 이어서 작성할까요?"
         description="이미 작성 중이던 프로젝트가 있어요."
         cancelLabel="새로 만들기"
-        onCancel={() => setResumeAnswered(true)}
+        onCancel={() => {
+          setResumeAnswered(true);
+          trackFormStart(false);
+        }}
         confirmLabel="이어서 작성하기"
         onConfirm={() => void handleResume()}
       />

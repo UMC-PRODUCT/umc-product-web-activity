@@ -26,6 +26,8 @@ import {
   useMatchingRounds,
   useSaveMatchingSchedule,
 } from '@/features/matching-schedule';
+import { ApiError } from '@/shared/api/client';
+import { trackEvent } from '@/shared/lib/analytics';
 import NoticeDialog from '@/shared/ui/NoticeDialog';
 import { useAppToast } from '@/widgets/toast';
 
@@ -170,6 +172,7 @@ const MatchingRoundsPage = () => {
   const handleDisabledFieldClick = () => {
     // 지부장이 다른 지부 일정을 고치려고 하면 안내
     if (editScope === 'OWN' && chapterId !== ownChapterId) {
+      trackEvent('permission_blocked', { screen: 'round_settings' });
       toast.show(TOAST_MESSAGE.otherChapter, { color: 'error' });
       return;
     }
@@ -180,32 +183,42 @@ const MatchingRoundsPage = () => {
 
   const handleSave = () => {
     if (!parseDate(draft.startDate) || !isValidTime(draft.announceTime)) {
+      trackEvent('round_setting_error', { reason: 'required' });
       toast.show(TOAST_MESSAGE.incomplete, { color: 'error' });
       return;
     }
     if (!isAnnounceTimeAllowed(draft.announceTime)) {
+      trackEvent('round_setting_error', { reason: 'announce_too_early' });
       toast.show(TOAST_MESSAGE.announceTooEarly, { color: 'error' });
       return;
     }
     // 오늘 이전에 시작하면 서버가 1차부터 거절하고, 차수를 하나씩 저장하다 일부만 남을 수 있어 미리 막음
     if (!isStartDateAllowed(draft.startDate, new Date())) {
+      trackEvent('round_setting_error', { reason: 'start_date_past' });
       toast.show(TOAST_MESSAGE.startDatePast, { color: 'error' });
       return;
     }
     if (chapterId === null || currentKey === null || !rounds.data) return;
 
     const key = currentKey;
+    const isEdit = parseDate(savedSetting.startDate) !== null;
     save.mutate(
       { chapterId, track, setting: draft },
       {
         // 저장한 일정을 다시 불러온 뒤라 고친 값을 지워도 저장한 값이 보임
         onSuccess: () => {
+          trackEvent('round_setting_save', { is_edit: isEdit });
           setDrafts(({ [key]: _saved, ...rest }) => rest);
           setSavedKey(key);
           setSavedDialogOpen(true);
           toast.show(TOAST_MESSAGE.saved);
         },
-        onError: (error) => toast.show(error.message, { color: 'error' }),
+        onError: (error) => {
+          trackEvent('round_setting_error', {
+            reason: error instanceof ApiError ? error.code : 'unknown',
+          });
+          toast.show(error.message, { color: 'error' });
+        },
       },
     );
   };
@@ -249,7 +262,10 @@ const MatchingRoundsPage = () => {
                     value={chapterId}
                     onValueChange={setSelectedChapterId}
                     onlyChapterId={chapterScope === 'OWN' ? ownChapterId : undefined}
-                    onBlockedClick={() => toast.show(BLOCKED_CHAPTER_MESSAGE, { color: 'error' })}
+                    onBlockedClick={() => {
+                      trackEvent('permission_blocked', { screen: 'round_settings' });
+                      toast.show(BLOCKED_CHAPTER_MESSAGE, { color: 'error' });
+                    }}
                   />
                   <div className="flex flex-col gap-5">
                     <OverallScheduleField
