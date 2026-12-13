@@ -51,4 +51,10 @@ describe('maskTeamRecruitments', () => {
   it('PE 매칭 기간에는 그대로 둔다', () => {
     expect(maskTeamRecruitments(recruitments, { track: 'PE' })).toEqual(recruitments);
   });
+
+  it('디자인 매칭이 끝났으면 PE 파트도 그대로 둔다', () => {
+    expect(
+      maskTeamRecruitments(recruitments, { track: 'DESIGN', isDesignMatchingEnded: true }),
+    ).toEqual(recruitments);
+  });
 });

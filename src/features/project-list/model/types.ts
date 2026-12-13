@@ -44,6 +44,7 @@ export type ProjectPeriod = {
   track: 'DESIGN' | 'PE'; // 진행 중인 매칭 트랙 (Plan-Design / Plan-PE)
   phase: ProjectPeriodPhase;
   round: 1 | 2 | 3; // 진행 중인 매칭 차수
+  isDesignMatchingEnded?: boolean;
 };
 
 // 로그인한 사용자가 프로젝트와 맺은 관계 (버튼 구성에 쓰임)

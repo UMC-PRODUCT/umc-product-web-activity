@@ -65,7 +65,17 @@ export const useProjectPeriod = (
   const track: Track = (view === 'CHALLENGER' ? getChallengerTrack(viewer) : null) ?? adminTrack;
 
   const step = stepOf(track);
-  if (step?.status === 'ONGOING') return { track, phase: step.phase, round: step.round };
-  if (step?.status === 'BEFORE_START') return { track, phase: 'REGISTER', round: 1 };
-  return { track, phase: 'MATCHING', round: step?.status === 'ENDED' ? 3 : 1 };
+  const isDesignMatchingEnded = stepOf('DESIGN')?.status === 'ENDED';
+  if (step?.status === 'ONGOING') {
+    return { track, phase: step.phase, round: step.round, isDesignMatchingEnded };
+  }
+  if (step?.status === 'BEFORE_START') {
+    return { track, phase: 'REGISTER', round: 1, isDesignMatchingEnded };
+  }
+  return {
+    track,
+    phase: 'MATCHING',
+    round: step?.status === 'ENDED' ? 3 : 1,
+    isDesignMatchingEnded,
+  };
 };
