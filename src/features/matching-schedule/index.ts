@@ -1,3 +1,4 @@
+export { useDesignMatchingEndedChapterIds } from './hooks/useDesignMatchingEndedChapterIds';
 export { useMatchingRounds } from './hooks/useMatchingRounds';
 export { useSaveMatchingSchedule } from './hooks/useSaveMatchingSchedule';
 export { calculateSchedule, isScheduleLocked } from './model/calculateSchedule';
